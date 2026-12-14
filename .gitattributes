@@ -1,0 +1,3 @@
+# Los HTML (bitacora.html, hito2_reproducible.html) son salidas generadas:
+# no cuentan en las estadisticas de lenguaje de GitHub, asi el proyecto figura como R.
+*.html linguist-generated=true
