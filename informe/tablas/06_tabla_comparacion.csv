@@ -1,0 +1,5 @@
+"modelo";"LB_p_gl_k";"LB_p_gl_k_menos_pq";"LB_r2_p";"asimetria";"curtosis";"jarque_bera_p";"AIC";"BIC";"pct_varianza_parte_determinista";"nota"
+"A: armónico + interv. + ARMA(1,1)";0,4741;0,3474;1e-04;-0,9345;6,5115;0;7754,1613;7790,2314;53,1609;""
+"A': A con ARMA(1,1)-GARCH(1,1) t";0,9382;0,8814;0,9956;-1,1508;7,8132;0;7583,8654;7633,4619;53,1609;"residuos estandarizados; AIC de dos etapas"
+"B: ARIMA(0,1,2) sin ciclo";0,5608;0,4293;0;-1,3666;10,6022;0;7879,94;7893,4619;NA;"modela la diferencia: AIC no comparable"
+"C: manchas (13 bloques) + interv. + ARMA(1,1)";0,4693;0,3431;0,0013;-0,7866;6,6053;0;7712,1464;7743,7078;78,8696;""

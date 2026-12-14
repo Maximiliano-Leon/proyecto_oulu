@@ -1,0 +1,8 @@
+"paso";"AIC";"BIC"
+"hito 2: tendencia + armónico + TC 362";7805,38;7841,45
+"+ pulso en 530";7763,88;7804,46
+"+ TC en 530 (delta = 0.5)";7754,02;7794,6
+"+ TC en 530, sin tendencia";7754,16;7790,23
+"sin tendencia, ARMA(1,0)";7761,61;7793,17
+"sin tendencia, ARMA(2,0)";7755,25;7791,32
+"sin tendencia, ARMA(2,1)";7751,27;7791,84

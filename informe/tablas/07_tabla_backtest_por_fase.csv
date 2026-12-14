@@ -1,0 +1,61 @@
+"modelo";"h";"fase";"n";"RMSE";"MAE";"MAPE";"sesgo";"cobertura";"ancho_medio"
+"A: armónico + ARMA";1;"actividad alta";68;77,27;63,28;1,08;-5,66;95,59;303,93
+"A: armónico + ARMA";1;"actividad baja";100;37,83;29,06;0,44;15,1;100;303,93
+"A: armónico + ARMA";3;"actividad alta";66;115,66;88,41;1,51;-19,4;90,91;462,77
+"A: armónico + ARMA";3;"actividad baja";100;72,94;58,4;0,89;40,69;100;462,77
+"A: armónico + ARMA";6;"actividad alta";63;137,61;106,26;1,82;-38,51;98,41;603,69
+"A: armónico + ARMA";6;"actividad baja";100;105,76;93,25;1,41;73,84;100;603,69
+"A: armónico + ARMA";13;"actividad alta";56;150,79;122;2,12;-95,36;100;776,92
+"A: armónico + ARMA";13;"actividad baja";100;168,12;144,77;2,18;138,32;100;776,92
+"A: armónico + ARMA";27;"actividad alta";51;188,06;150,68;2,63;-128,57;100;906,2
+"A: armónico + ARMA";27;"actividad baja";91;246,66;223,24;3,36;223,24;100;906,2
+"A': A + GARCH-t";1;"actividad alta";68;78,08;64,96;1,11;-5,51;95,59;324,31
+"A': A + GARCH-t";1;"actividad baja";100;35,46;26,37;0,4;9,68;98;179,06
+"A': A + GARCH-t";3;"actividad alta";66;118,29;91,84;1,57;-20,31;96,97;535,35
+"A': A + GARCH-t";3;"actividad baja";100;67,63;51,06;0,78;28,81;95;305,98
+"A': A + GARCH-t";6;"actividad alta";63;144,67;112,61;1,93;-41,13;100;726,87
+"A': A + GARCH-t";6;"actividad baja";100;94,48;80,63;1,22;53,99;100;439,61
+"A': A + GARCH-t";13;"actividad alta";56;163,58;137,9;2,38;-108,54;100;955,06
+"A': A + GARCH-t";13;"actividad baja";100;145,68;124,77;1,88;107,08;100;690,94
+"A': A + GARCH-t";27;"actividad alta";51;213,58;178,56;3,11;-167,19;100;1183,5
+"A': A + GARCH-t";27;"actividad baja";91;215,49;186,24;2,8;186,24;100;1075,95
+"B: ARIMA sin ciclo";1;"actividad alta";68;80,97;66,92;1,14;-4,48;95,59;338,56
+"B: ARIMA sin ciclo";1;"actividad baja";100;37,79;27,76;0,42;1,77;100;338,56
+"B: ARIMA sin ciclo";3;"actividad alta";66;133,17;102,38;1,75;-18,47;92,42;527,41
+"B: ARIMA sin ciclo";3;"actividad baja";100;74,21;53,74;0,82;6,95;100;527,41
+"B: ARIMA sin ciclo";6;"actividad alta";63;179,9;140,93;2,39;-44,22;92,06;707,92
+"B: ARIMA sin ciclo";6;"actividad baja";100;113,71;85,96;1,32;14,91;100;707,92
+"B: ARIMA sin ciclo";13;"actividad alta";56;274;235,84;4;-164,36;96,43;1010,67
+"B: ARIMA sin ciclo";13;"actividad baja";100;179,45;132,1;2,03;45,29;100;1010,67
+"B: ARIMA sin ciclo";27;"actividad alta";51;530,04;480,62;8,21;-450,08;82,35;1435,99
+"B: ARIMA sin ciclo";27;"actividad baja";91;274,24;220,27;3,35;119,26;100;1435,99
+"C: manchas (mismo período)";1;"actividad alta";68;75,91;59,45;1,01;-13,93;95,59;294,94
+"C: manchas (mismo período)";1;"actividad baja";100;37,99;29,99;0,46;17,84;100;294,94
+"C: manchas (mismo período)";3;"actividad alta";66;116,49;89,81;1,55;-39,41;90,91;433,99
+"C: manchas (mismo período)";3;"actividad baja";100;70,41;59,63;0,9;45,92;100;433,99
+"C: manchas (mismo período)";6;"actividad alta";63;142,08;112,68;1,95;-70,93;93,65;533,74
+"C: manchas (mismo período)";6;"actividad baja";100;96,44;88,14;1,33;77,49;100;533,74
+"C: manchas (mismo período)";13;"actividad alta";56;174,62;132,39;2,31;-129,04;91,07;616,06
+"C: manchas (mismo período)";13;"actividad baja";100;138,88;129,27;1,95;123,1;100;616,06
+"C: manchas (mismo período)";27;"actividad alta";51;200,18;155,67;2,72;-150,85;90,2;642,4
+"C: manchas (mismo período)";27;"actividad baja";91;174,96;167,97;2,52;167,67;100;642,4
+"C': manchas rezagadas";1;"actividad alta";68;77,75;61,04;1,04;-14,35;97,06;300,42
+"C': manchas rezagadas";1;"actividad baja";100;38,69;31,29;0,48;20,1;100;300,42
+"C': manchas rezagadas";3;"actividad alta";66;114,23;84,33;1,45;-36,64;92,42;443,24
+"C': manchas rezagadas";3;"actividad baja";100;75,42;65,16;0,99;51,29;100;443,24
+"C': manchas rezagadas";6;"actividad alta";63;145,22;113,34;1,95;-62,95;92,06;571,68
+"C': manchas rezagadas";6;"actividad baja";100;116,76;106,42;1,61;87,84;100;571,68
+"C': manchas rezagadas";13;"actividad alta";56;198,31;176,22;3,02;-132,11;100;759,08
+"C': manchas rezagadas";13;"actividad baja";100;179,59;164,62;2,5;139,48;100;759,08
+"C': manchas rezagadas";27;"actividad alta";51;392,99;362,73;6,23;-345,19;88,24;1060,72
+"C': manchas rezagadas";27;"actividad baja";91;299,1;275,52;4,15;244,78;96,7;1060,72
+"Ingenuo: igual al último bloque";1;"actividad alta";68;80,99;67,99;1,16;-3,2;97,06;341,66
+"Ingenuo: igual al último bloque";1;"actividad baja";100;36,12;26,46;0,4;1,16;100;341,66
+"Ingenuo: igual al último bloque";3;"actividad alta";66;132,37;103,06;1,76;-16,18;95,45;591,77
+"Ingenuo: igual al último bloque";3;"actividad baja";100;72,11;51,61;0,79;6,04;100;591,77
+"Ingenuo: igual al último bloque";6;"actividad alta";63;180,76;140,81;2,39;-39,97;95,24;836,89
+"Ingenuo: igual al último bloque";6;"actividad baja";100;111,27;83,54;1,28;13,64;100;836,89
+"Ingenuo: igual al último bloque";13;"actividad alta";56;271,65;233,52;3,96;-158,85;100;1231,87
+"Ingenuo: igual al último bloque";13;"actividad baja";100;178,35;130,99;2,01;43,57;100;1231,87
+"Ingenuo: igual al último bloque";27;"actividad alta";51;526,33;475,93;8,13;-443,88;100;1775,31
+"Ingenuo: igual al último bloque";27;"actividad baja";91;272,84;218,41;3,32;117,04;100;1775,31

@@ -1,0 +1,260 @@
+% =====================================================================
+% PÓSTER - Proyecto Series de Tiempo EYP3907 / EYP290i
+% Compila con pdfLaTeX (el compilador por defecto de Overleaf)
+% Las figuras están en la carpeta figuras/ (las genera scripts/08_figuras_poster.R)
+% Revisión 13-dic: cambios marcados con "% CORR" (ver correcciones/LOG_correcciones.md)
+% =====================================================================
+\documentclass[final]{beamer}
+\usepackage[size=a0,orientation=portrait,scale=1.12]{beamerposter}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault]{noto}   % fuente Noto Sans
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{tikz,graphicx,booktabs,array,ragged2e,colortbl}
+\usepackage{qrcode} % CORR: QR al repositorio
+\usetikzlibrary{arrows.meta}
+\usepackage[absolute,overlay]{textpos}
+\TPGrid[0pt,0pt]{1}{1}
+% Figuras: las genera scripts/08_figuras_poster.R en poster/figuras/
+\graphicspath{{figuras/}{./}}
+\newcommand{\repo}{https://github.com/Maximiliano-Leon/proyecto_oulu} % CORR
+\definecolor{azulInstitucional}{RGB}{11,83,168}
+\definecolor{azulOscuro}{RGB}{7,55,112}
+\definecolor{azulClaro}{RGB}{239,246,255}
+\definecolor{grisTexto}{RGB}{35,40,45}
+\definecolor{violeta}{RGB}{142,68,173}
+\definecolor{naranjo}{RGB}{235,104,52}
+\setbeamercolor{normal text}{fg=grisTexto,bg=white}
+\setbeamersize{text margin left=2cm,text margin right=2cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.16em}
+\renewcommand{\arraystretch}{1.08}
+\newcommand{\cabtabla}{\rowcolor{azulClaro}}
+
+% ---------- Barras de sección ----------
+\newcommand{\secposter}[2]{%
+  \par\vspace{0.25cm}\noindent
+  \begin{tikzpicture}
+    \node[fill=azulInstitucional,rounded corners=10pt,text=white,
+      text width=\dimexpr\linewidth-1.2cm\relax,
+      minimum height=1.65cm,inner xsep=0.6cm,inner ysep=0.15cm,
+      align=left]{\bfseries\fontsize{32}{37}\selectfont #1\quad #2};
+  \end{tikzpicture}\par\vspace{0.15cm}}
+\newcommand{\subposter}[1]{\par\vspace{0.15cm}{\color{azulOscuro}\bfseries\fontsize{30}{35}\selectfont #1\par}}
+% Figura: archivo, altura máxima, pie (el pie dice la CONCLUSIÓN de la figura)
+\newcommand{\figposter}[3]{%
+  \par\vspace{0.1cm}\noindent
+  \makebox[\linewidth][c]{\includegraphics[width=\linewidth,height=#2,keepaspectratio]{#1}}\par
+  \pie{#3}}
+\newcommand{\smallnote}[1]{{\fontsize{23}{28}\selectfont #1\par}}
+\definecolor{grisPie}{RGB}{110,115,120}
+% Pie de figura/tabla: una línea, gris, separado del texto que sigue
+\newcommand{\pie}[1]{\par\vspace{0.05cm}{\RaggedRight\color{grisPie}\fontsize{24}{28}\selectfont #1\par}\vspace{0.5cm}}
+\newcommand{\highlightposter}[1]{\par\noindent\colorbox{azulClaro}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\vspace{0.15cm}\RaggedRight #1\vspace{0.15cm}}}\par}
+% Frase conectora: la pregunta que lleva a la sección siguiente
+\newcommand{\conector}[1]{\par\vspace{0.1cm}{\color{azulInstitucional}\itshape #1\par}\vspace{0.05cm}}
+% ---------- Cadena de construcción del modelo ----------
+\newcommand{\paso}[3]{%
+  \par\noindent\begin{tikzpicture}\path (0,0);
+    \node[text width=\dimexpr\linewidth-3.0cm\relax,inner xsep=0pt,inner ysep=0.1cm,anchor=north west,align=left] (b) at (2.6cm,0)
+      {{\color{azulInstitucional}\bfseries\fontsize{30}{35}\selectfont #2}\\[0.05cm] #3};
+    \draw[overlay,line width=5pt,azulInstitucional!35] (1.15cm,-0.9cm) -- (1.15cm,|-b.south) -- ++(0,-0.7cm);
+    \node[circle,fill=azulInstitucional,text=white,minimum size=1.7cm,
+      font=\bfseries\fontsize{32}{32}\selectfont] at (1.15cm,-0.75cm) {#1};
+  \end{tikzpicture}\par}
+\newcommand{\pasofinal}[2]{%
+  \par\vspace{0.1cm}\noindent\begin{tikzpicture}\path (0,0);
+    \node[text width=\dimexpr\linewidth-3.0cm\relax,inner xsep=0pt,inner ysep=0.1cm,anchor=north west,align=left] (b) at (2.6cm,0)
+      {{\color{violeta}\bfseries\fontsize{46}{54}\selectfont #1}\\[0.15cm] #2};
+    \node[circle,fill=violeta,text=white,minimum size=2.1cm,
+      font=\bfseries\fontsize{32}{32}\selectfont] at (1.15cm,-1.0cm) {A'};
+  \end{tikzpicture}\par\vspace{0.4cm}}
+\newcommand{\etq}[1]{\par\vspace{0.2cm}{\color{violeta}\fontsize{26}{31}\selectfont\bfseries #1\par}\vspace{0.06cm}}
+\newcommand{\flecha}[1]{%
+  \par\vspace{0.2cm}\noindent\begin{tikzpicture}\path (0,0);
+    \node[anchor=north west,text width=\dimexpr\linewidth-3.0cm\relax,inner xsep=0pt,inner ysep=0.3cm,align=left] (q) at (2.6cm,0)
+      {\color{azulOscuro}\itshape #1};
+    \draw[overlay,-{Latex[length=0.7cm,width=0.8cm]},line width=5pt,azulInstitucional!35] (1.15cm,0.3cm) -- (1.15cm,|-q.south) -- ++(0,-0.3cm);
+  \end{tikzpicture}\par}
+% ---------- Viñetas ----------
+\newenvironment{puntos}{\begin{list}{\color{azulInstitucional}$\bullet$}{\setlength{\leftmargin}{1em}\setlength{\labelwidth}{0.7em}\setlength{\labelsep}{0.3em}\setlength{\itemsep}{0.12em}\setlength{\topsep}{0.1em}\setlength{\parsep}{0pt}}\RaggedRight}{\end{list}}
+\newsavebox{\colA}\newsavebox{\colB}\newsavebox{\colC}
+\newlength{\cw}\newlength{\bodyheight}
+\begin{document}
+\begin{frame}[t]
+\fontsize{32}{38}\selectfont\RaggedRight
+\setlength{\cw}{0.32\textwidth}
+\setlength{\fboxsep}{0.35cm}
+% =====================================================
+% ENCABEZADO
+% =====================================================
+\begin{tikzpicture}[remember picture,overlay]
+\fill[azulInstitucional] (current page.north west) rectangle ([yshift=-9.8cm]current page.north east);
+\fill[azulOscuro] ([yshift=-9.8cm]current page.north west) rectangle ([yshift=-12cm]current page.north east);
+\node[text=white,align=center,text width=.72\paperwidth] at ([xshift=4cm,yshift=-3.9cm]current page.north) {\bfseries\fontsize{58}{68}\selectfont Modelamiento de la variabilidad de los rayos cósmicos\\ en función de la actividad solar};
+\node[text=white] at ([xshift=4cm,yshift=-8.1cm]current page.north) {\fontsize{36}{42}\selectfont Proyecto de Series de Tiempo -- EYP3907 / EYP290i};
+\node[text=white] at ([yshift=-10.9cm]current page.north) {\bfseries\fontsize{34}{40}\selectfont Cristóbal Honorato, Maximiliano León, Benjamín Mondaca y Diego Rodríguez};
+% CORR: logo institucional (marca madre nacional, versión lineal blanca: la indicada para fondos de color)
+\node[anchor=north west,inner sep=0pt] at ([xshift=1.6cm,yshift=-0.75cm]current page.north west)
+  {\includegraphics[height=8.4cm,keepaspectratio]{logo_uc_blanco.png}};
+% CORR: QR al repositorio en la esquina superior derecha
+\node[anchor=north east,fill=white,inner sep=0.3cm,rounded corners=6pt] (qr) at ([xshift=-2.2cm,yshift=-0.7cm]current page.north east)
+  {\qrcode[height=5.6cm]{\repo}};
+% CORR: leyenda del QR
+\node[anchor=north,text=white,align=center,inner sep=0pt,font=\fontsize{24}{28}\selectfont\bfseries] at ([yshift=-0.35cm]qr.south)
+  {Código y resultados\\ reproducibles};
+\end{tikzpicture}
+\begin{textblock*}{\textwidth}(2cm,12.3cm)
+\fontsize{32}{38}\selectfont
+% =====================================================
+% COLUMNA 1: la pregunta, la serie y su ciclo
+% =====================================================
+\begin{lrbox}{\colA}\begin{minipage}[t]{\cw}\vspace{0pt}\RaggedRight
+\secposter{1}{PREGUNTA Y DATOS}
+Con el Sol activo, su campo magnético desvía los rayos cósmicos: la tasa medida en la Tierra \textbf{baja}.
+\highlightposter{\textbf{Pregunta:} ¿cuánto de la variación de los rayos cósmicos explica el ciclo solar, y hasta qué horizonte se puede pronosticar?}
+\begin{puntos}
+\item Monitor de neutrones de Oulu, tasa diaria 1964--2026 [1]; 42 días sin registro $\rightarrow$ NA.
+\item Promedios de \textbf{839 bloques de 27 días} (una rotación solar).
+\item \textbf{80/20 en orden temporal:} entrenamiento 1964--2014, validación 2014--2026.
+\end{puntos}
+\secposter{2}{LA SERIE Y SU CICLO}
+\figposter{p1_serie.png}{20cm}{\textbf{Figura 1.} Tasa promedio por bloque de 27 días.}
+\figposter{p2_acf_pacf_periodograma.png}{30cm}{\textbf{Figura 2.} Autocorrelación y periodograma (entrenamiento).}
+\begin{puntos}
+\item \textbf{Ciclo de 10,9 años}, muy persistente; sin estacionalidad anual.
+\item \textbf{Atípicos:} tormentas de 1991 y 2003 $\rightarrow$ intervenciones.
+\item Box--Cox no corrige la varianza: \textbf{no se transforma}.
+\end{puntos}
+\conector{¿El ciclo es fijo o deriva al azar?}
+\secposter{3}{¿CICLO FIJO O ALEATORIO?}
+{\fontsize{27}{33}\selectfont\centering\setlength{\tabcolsep}{7pt}\begin{tabular}{lcc}
+\toprule
+\cabtabla Serie & ADF (crít. 5\%) & KPSS (crít. 5\%)\\
+\midrule
+Niveles & $-2{,}64$ ($-2{,}86$) & 0,85 (0,46)\\
+Residuos armónicos$^*$ & $-3{,}46$ ($-3{,}49$) & 1,00 (0,15)\\ % CORR: 0,995 -> 1,00
+Primera diferencia & $-14{,}27$ ($-1{,}95$) & 0,05 (0,46)\\
+\bottomrule
+\end{tabular}\par}
+\pie{\textbf{Tabla 1.} Estadístico (crítico al 5\%). $^*$Crítico simulado. \texttt{ndiffs}: KPSS 1; ADF y PP 0.}
+Las pruebas no coinciden, pero la dispersión no crece en el tiempo ($p=0{,}01$) y diferenciar sobrediferencia (MA(1) $=-0{,}85$).
+\highlightposter{\textbf{Decisión:} ciclo determinista; no diferenciar.}
+\end{minipage}\end{lrbox}
+% =====================================================
+% COLUMNA 2: cómo se construye el modelo final y su diagnóstico
+% =====================================================
+\begin{lrbox}{\colB}\begin{minipage}[t]{\cw}\vspace{0pt}\RaggedRight
+\secposter{4}{CONSTRUCCIÓN DEL MODELO FINAL}
+\paso{1}{Armónico}{Período $\widehat P=10{,}96$ años: explica el \textbf{50\%}. Sin tendencia ($p=0{,}11$).}
+\flecha{Quedan caídas bruscas.}
+\paso{2}{Intervenciones}{Tormentas de 1991 y 2003: $-11{,}8\%$ y $-8{,}9\%$. AIC 7805 $\rightarrow$ 7754.}
+\flecha{Los residuos tienen memoria.}
+\paso{3}{ARMA(1,1)}{ARFIMA: $\widehat d\approx 0$, memoria corta. Residuos: ruido blanco.}
+\flecha{Pero sus cuadrados están correlacionados ($p<0{,}001$).}
+\paso{4}{GARCH(1,1)-$t$}{La volatilidad cambia con el Sol. AIC 7657 (normal) $\rightarrow$ 7584 ($t$).}
+\flecha{}
+\pasofinal{Modelo final A'}{%
+\etq{Media: ciclo + tormentas}
+\centerline{\fontsize{21}{25}\selectfont $y_t=6161{,}2+339{,}4\cos(\omega t)-58{,}1\sin(\omega t)-657{,}1\,TC_{1991}-522{,}9\,TC_{2003}+\eta_t$}
+\etq{Error con memoria: ARMA(1,1)}
+\centerline{\fontsize{22}{26}\selectfont $\eta_t=0{,}974\,\eta_{t-1}+Z_t-0{,}048\,Z_{t-1}$}
+\etq{Volatilidad: GARCH(1,1)-$t$}
+% CORR: t estandarizada (varianza 1)
+\centerline{\fontsize{21}{25}\selectfont $Z_t=\sigma_t\,\varepsilon_t,\quad \varepsilon_t\sim t^{*}_{4{,}37},\quad \sigma_t^2=127{,}7+0{,}189\,Z_{t-1}^2+0{,}825\,\sigma_{t-1}^2$}
+\smallnote{\centering\color{grisPie}$t^{*}$: $t$ de Student estandarizada (varianza 1).}}
+\subposter{¿Qué dicen los parámetros de A'?}
+{\fontsize{27}{32}\selectfont\setlength{\tabcolsep}{6pt}\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.24\linewidth}>{\RaggedRight\arraybackslash}p{0.72\linewidth}@{}}
+\toprule
+\cabtabla Pieza & Qué significa\\
+\midrule
+Ciclo & Oscila $\pm344$ cts/min ($\pm5{,}6\%$).\\
+$\widehat\phi=0{,}974$ & Un desvío dura la mitad en $\sim$23 meses.\\ % CORR: 0,97 -> 0,974
+GARCH & $\widehat\sigma_t$ media 1,5 veces mayor con Sol activo (95 vs 62 cts/min).\\ % CORR
+$\widehat\nu=4{,}4$ & Extremos 5 veces más frecuentes que con normal.\\
+\bottomrule
+\end{tabular}\par}
+\secposter{5}{DIAGNÓSTICO DE A'}
+\figposter{p3_diagnostico.png}{22.5cm}{\textbf{Figura 3.} Residuos estandarizados $z_t=Z_t/\sigma_t$ de A'.}
+{\fontsize{27}{33}\selectfont\centering\setlength{\tabcolsep}{9pt}\begin{tabular}{lccc}
+\toprule
+\cabtabla Modelo & $gl=k$ & $gl=k-p-q$ & residuos$^2$\\
+\midrule
+A & 0,47 & 0,35 & $<0{,}001$\\
+\textbf{A'} & \textbf{0,94} & \textbf{0,88} & \textbf{1,00}\\
+B & 0,56 & 0,43 & $<0{,}001$\\
+C & 0,47 & 0,34 & 0,001\\
+\bottomrule
+\end{tabular}\par}
+\pie{\textbf{Tabla 2.} Valores $p$ de Ljung--Box ($k=20$). Si $p>0{,}05$, no queda correlación.}
+\begin{puntos}
+% CORR: estabilidad con z y theta (scripts/06, tabla 06_tabla_A_estabilidad_mitades)
+\item \textbf{Estabilidad:} la amplitud no cambia entre mitades (372 y 367 cts/min; $z=-0{,}04$), pero $\widehat\theta$ sí ($-0{,}02$ y $-0{,}26$; $z=-2{,}7$).
+\item \textbf{Limitación:} las caídas extremas son más frecuentes que las alzas, y la $t$ es simétrica.
+\end{puntos}
+\end{minipage}\end{lrbox}
+% =====================================================
+% COLUMNA 3: el Sol observado y el pronóstico
+% =====================================================
+\begin{lrbox}{\colC}\begin{minipage}[t]{\cw}\vspace{0pt}\RaggedRight
+\secposter{6}{¿CUÁNTO EXPLICA EL SOL?}
+Los ciclos solares duran \textbf{9 a 14 años}, no siempre 10,96. Modelo \textbf{C}: manchas solares [2] en vez del armónico.
+\figposter{p4_armonico_vs_manchas.png}{15.5cm}{\textbf{Figura 4.} El ciclo fijo (A) se desfasa; las manchas (C) siguen al Sol.}
+\highlightposter{\centering\textbf{Varianza explicada por el ciclo solar}\par\vspace{0.2cm}\begin{tabular}{c@{\hspace{2cm}}c}{\color{naranjo}\bfseries\fontsize{62}{68}\selectfont 50\%}&{\color{azulInstitucional}\bfseries\fontsize{62}{68}\selectfont 76\%}\\ ciclo fijo (A)&manchas solares (C)\end{tabular}\par}
+C usa las manchas del mismo período: \textbf{explica, pero no pronostica}. % CORR: C' (manchas rezagadas)
+Con manchas \textbf{rezagadas} (C', pronóstico real): 70\% a 6 bloques, 57\% a un año; a dos años, RMSE 336 frente a 215 de A'.
+\conector{¿Hasta dónde se puede pronosticar?}
+\secposter{7}{¿HASTA DÓNDE PRONOSTICAR?}
+Competidores: \textbf{B}, ARIMA(0,1,2) sin ciclo, y el \textbf{ingenuo} (último bloque).\par\vspace{0.2cm}
+{\fontsize{27}{33}\selectfont\centering\setlength{\tabcolsep}{7pt}\begin{tabular}{lrrrrr}
+\toprule
+\cabtabla Modelo & RMSE & MAE & MAPE & Cob. & Ancho\\
+\midrule
+A & 244 & 205 & 3,2 & 96 & 923\\
+\textbf{A'} & \textbf{228} & \textbf{187} & \textbf{2,9} & 100 & 2742\\
+B & 419 & 369 & 5,8 & 100 & 2380\\
+C$^*$ & 178 & 153 & 2,4 & 96 & 634\\
+Ingenuo & 416 & 367 & 5,8 & 100 & 2965\\
+\bottomrule
+\end{tabular}\par}
+% CORR: qué es el ancho
+\pie{\textbf{Tabla 3.} Origen fijo (168 bloques). RMSE, MAE y ancho medio del IC 95\% ($h=1$ a 168) en cts/min; MAPE y cobertura en \%. $^*$Usa manchas observadas. C' (manchas rezagadas) se ajusta por horizonte: ver Figura 5.}
+\figposter{p5_pronostico.png}{24cm}{\textbf{Figura 5.} Origen móvil: desde cada bloque de la validación se pronostica a 1--27 bloques.}
+\begin{puntos}
+\item A un mes nadie supera al ingenuo; a dos años, A' reduce su error un \textbf{44\%}.
+% CORR: cobertura según la fase (sugerencia 1 del profesor)
+\item A un mes, el IC 95\% de A' se adapta a la fase: cubre el 96\% con el Sol activo (ancho 324) y el 98\% con el Sol tranquilo (ancho 179, frente a 304 de A).
+\end{puntos}
+\end{minipage}\end{lrbox}
+\setlength{\bodyheight}{\dimexpr\ht\colA+\dp\colA\relax}
+\ifdim\dimexpr\ht\colB+\dp\colB\relax>\bodyheight\setlength{\bodyheight}{\dimexpr\ht\colB+\dp\colB\relax}\fi
+\ifdim\dimexpr\ht\colC+\dp\colC\relax>\bodyheight\setlength{\bodyheight}{\dimexpr\ht\colC+\dp\colC\relax}\fi
+\typeout{ALTURAS A=\the\dimexpr\ht\colA+\dp\colA\relax\space B=\the\dimexpr\ht\colB+\dp\colB\relax\space C=\the\dimexpr\ht\colC+\dp\colC\relax}
+\noindent\usebox{\colA}\hfill\usebox{\colB}\hfill\usebox{\colC}\par
+% =====================================================
+% CONCLUSIONES: respuestas a la pregunta
+% =====================================================
+\secposter{8}{CONCLUSIONES}
+\noindent\begin{minipage}[t]{.60\linewidth}
+\begin{list}{}{\setlength{\leftmargin}{1.4em}\setlength{\itemsep}{0.15em}\setlength{\topsep}{0pt}}\RaggedRight
+\item[\color{azulInstitucional}\bfseries 1.] \textbf{¿Cuánto explica el Sol?} Entre el 50\% (ciclo fijo) y el 76\% (manchas observadas).
+\item[\color{azulInstitucional}\bfseries 2.] \textbf{¿Hasta dónde?} A un mes, como el ingenuo; a dos años, A' reduce el error un 44\%.
+\item[\color{azulInstitucional}\bfseries 3.] \textbf{Modelo final A':} armónico + intervenciones + ARMA(1,1) + GARCH(1,1)-$t$.
+\end{list}
+\end{minipage}\hfill\begin{minipage}[t]{.37\linewidth}{\color{azulOscuro}\bfseries Limitaciones}
+\begin{puntos}
+\item El período fijo se desfasa en ciclos largos o cortos.
+\item $\widehat\alpha_1+\widehat\beta_1=1{,}01$: intervalos muy anchos a largo plazo.
+\item Choques asimétricos; estimación en dos etapas.
+\end{puntos}\end{minipage}\par
+\vspace{0.2cm}\hrule\vspace{0.2cm}
+% CORR: scripts 00-08 y enlace al repositorio
+{\fontsize{22}{27}\selectfont\textbf{Fuentes:} [1] Oulu Neutron Monitor, \texttt{cosmicrays.oulu.fi} (tasa diaria corregida). [2] WDC-SILSO, Royal Observatory of Belgium, Brussels, DOI: 10.24414/qnza-ac80 (número diario de manchas, V2.0). \textbf{Código reproducible} (scripts 00--08, QR arriba a la derecha): \texttt{github.com/Maximiliano-Leon/proyecto\_oulu}.\par
+\textbf{Uso de IA:} se utilizó ChatGPT y Claude para depuración de código (R y LaTeX), mejora de redacción de textos del grupo y aclaración de métodos; el análisis y las conclusiones son de autoría del grupo.\par}
+\typeout{FINAL=\the\pagetotal}
+\end{textblock*}
+\end{frame}
+\end{document}

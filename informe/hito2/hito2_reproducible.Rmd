@@ -1,0 +1,593 @@
+---
+title: "Hito 2 reproducible: rayos cósmicos de Oulu y ciclo solar"
+subtitle: "EYP3907 / EYP290i · base de código para el Hito 3"
+date: "`r format(Sys.Date(), '%d-%m-%Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    code_folding: show
+    df_print: kable
+params:
+  archivo_oulu: "../../datos/originales/oulu_diario.csv"   # CSV tal como lo entrega cosmicrays.oulu.fi (relativo a esta carpeta)
+  rapido: false       # TRUE: menos réplicas en las simulaciones (para probar)
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, comment = "#>",
+                      fig.width = 8, fig.height = 3.4, dpi = 150)
+options(OutDec = ".", digits = 6)
+```
+
+Este documento reproduce, **desde el único archivo que entrega la página de Oulu** (CSV diario, sin ninguna edición), **todas las cifras, tablas y figuras del informe del Hito 2** (versión revisada, `hito2/informe_revisado/main.tex`). Cada número del informe se calcula aquí y se registra con `chk()`; al final, la [tabla de verificación](#verificacion) compara el valor del informe con el recalculado.
+
+**Cómo obtener el archivo.** En <https://cosmicrays.oulu.fi/> → *Data* (base de datos de la estación de Oulu): resolución **1 day**, desde el **17-09-1964** hasta el **24-09-2026**, formato CSV. El archivo trae las columnas `Timestamp`, `FractionalDate`, `UncorrectedCountRate[cts/min]`, `CorrectedCountRate[cts/min]` y `Pressure[mbar]`; se usa `CorrectedCountRate` (corregida por presión y eficiencia). Todo lo demás (limpieza, bloques de 27 días, partición) se construye en este documento.
+
+Para compilar: abrir en RStudio y presionar *Knit*. Este archivo vive en `proyecto_oulu/informe/hito2/` y busca el CSV en `proyecto_oulu/datos/originales/oulu_diario.csv`; si se mueve, cambiar `params$archivo_oulu`. Tarda 2–3 minutos por las simulaciones (con `rapido: true`, unos 20 segundos, pero los valores simulados cambian).
+
+Paquetes: `forecast`, `urca`, `tseries`, `fracdiff`, `lmtest`.
+
+```{r paquetes}
+suppressPackageStartupMessages({
+  library(forecast)   # tsoutliers, Arima, BoxCox, ndiffs
+  library(urca)       # ur.df (ADF), ur.kpss (KPSS)
+  library(tseries)    # jarque.bera.test
+  library(fracdiff)   # ARFIMA
+  library(lmtest)     # coeftest, bptest
+})
+nrep <- if (isTRUE(params$rapido)) 200 else 2000
+
+## Registro de cifras: valor del informe frente al valor recalculado
+.chk <- data.frame()
+chk <- function(seccion, cifra, informe, valor, dig = 1, tol = 0) {
+  v <- round(as.numeric(valor), dig)
+  ok <- if (tol > 0) abs(as.numeric(valor) - informe) <= tol else isTRUE(all.equal(v, as.numeric(informe), tolerance = 1e-9))
+  .chk <<- rbind(.chk, data.frame(Seccion = seccion, Cifra = cifra, Informe = informe,
+                                  Rmd = format(v, nsmall = max(dig, 0)),
+                                  Coincide = ok))
+  invisible(v)
+}
+```
+
+# Datos y limpieza
+
+**Fuente.** Tasa diaria corregida (presión y eficiencia) del monitor de neutrones de Oulu, 17-09-1964 a 24-09-2026 (22 653 días $= 839 \times 27$).
+
+```{r datos-diarios}
+## Huella del archivo: si cambia, la página entregó datos distintos (p. ej. revisiones de la estación)
+if (!file.exists(params$archivo_oulu)) stop("No encuentro el CSV en '", params$archivo_oulu, "' (relativo a la carpeta del Rmd). Revisa params$archivo_oulu.")
+md5 <- unname(tools::md5sum(params$archivo_oulu))
+if (md5 != "6a598bc2b09fce2f8271954a2a474e2a") warning("El CSV no es el mismo usado en el Hito 2 (md5 distinto): las cifras pueden variar.")
+md5
+d <- read.csv(params$archivo_oulu, check.names = FALSE)
+d$fecha <- as.Date(substr(d$Timestamp, 1, 10))
+yd <- d[["CorrectedCountRate[cts/min]"]]
+stopifnot(nrow(d) == 839 * 27, all(diff(d$fecha) == 1))
+
+## Días con tasa = 0: falla de registro (la presión también es 0) -> NA, sin imputar
+cero <- which(yd <= 0)
+c(dias_cero = length(cero), presion_cero = sum(d[["Pressure[mbar]"]][cero] <= 0))
+yd[cero] <- NA
+chk("1", "días con tasa 0", 42, length(cero), 0)
+```
+
+**Bloques de 27 días** (rotación solar). Promedio de los días válidos de cada bloque.
+
+```{r bloques}
+d$bloque <- (seq_len(nrow(d)) - 1) %/% 27 + 1
+bl <- data.frame(
+  bloque = 1:839,
+  inicio = as.Date(tapply(d$fecha, d$bloque, min)),
+  fin    = as.Date(tapply(d$fecha, d$bloque, max)),
+  n_dias = as.vector(tapply(yd, d$bloque, function(v) sum(!is.na(v)))),
+  tasa   = as.vector(tapply(yd, d$bloque, mean, na.rm = TRUE)))
+bl$centro <- bl$inicio + 13
+
+## Para el Hito 3: deja la serie de bloques junto al Rmd (no se vuelve a leer)
+write.csv(bl, "oulu_bloques27_desde_rmd.csv", row.names = FALSE)
+
+## Sensibilidad: interpolación lineal diaria frente al promedio de los días disponibles
+yi  <- approx(seq_along(yd), yd, xout = seq_along(yd))$y
+dif <- abs(tapply(yi, d$bloque, mean) - bl$tasa)
+c(N = nrow(bl), incompletos = sum(bl$n_dias < 27), min_dias = min(bl$n_dias),
+  cambio_max_interp = round(max(dif), 1))
+chk("1", "N bloques", 839, nrow(bl), 0)
+chk("1", "bloques con días faltantes", 23, sum(bl$n_dias < 27), 0)
+chk("1", "mínimo de días válidos", 22, min(bl$n_dias), 0)
+chk("1", "cambio máx. con interpolación", 23.6, max(dif), 1)
+```
+
+**Partición 80/20.** Entrenamiento: bloques 1–671; validación: 672–839 (se reserva para el Hito 3).
+
+```{r particion}
+yall <- bl$tasa; N <- length(yall)
+n <- floor(0.8 * N); t <- 1:n; y <- yall[t]
+fecha <- as.numeric(bl$centro - as.Date("1970-01-01")) / 365.25 + 1970   # año decimal
+c(n = n, validacion = N - n, media = round(mean(y), 1), de = round(sd(y), 1))
+range(bl$inicio[t]); range(bl$fin[(n + 1):N])
+chk("1", "n entrenamiento", 671, n, 0)
+chk("1", "media entrenamiento", 6143.0, mean(y), 1)
+chk("1", "DE entrenamiento", 358.5, sd(y), 1)
+```
+
+# Descripción de la serie
+
+```{r tendencia-atipicos}
+## Tendencia lineal por MCO; una década = 3652.5/27 bloques
+b_mco <- coef(lm(y ~ t))["t"]
+chk("2", "tendencia MCO (cts/min por década)", 49.8, b_mco * 3652.5 / 27, 1)
+
+## Atípicos con forecast::tsoutliers, solo en el entrenamiento
+at <- tsoutliers(ts(y))
+data.frame(bloque = at$index, inicio = bl$inicio[at$index], fin = bl$fin[at$index],
+           tasa = round(y[at$index], 1))
+chk("2", "mínimo (bloque 362)", 4895.5, min(y), 1)
+chk("2", "bloque mínimo", 362, which.min(y), 0)
+```
+
+```{r fig1, fig.height = 3.2, fig.cap = "Figura 1. Serie de bloques de 27 días, media móvil de 13 bloques, corte entrenamiento/validación y atípicos de tsoutliers (entrenamiento)."}
+azul <- "#2878D0"; nar <- "#E8643C"; gris <- "#4D4D4D"
+med <- stats::filter(yall, rep(1/13, 13), sides = 2)     # media móvil centrada de 13 bloques
+corte <- (fecha[n] + fecha[n + 1]) / 2
+par(mar = c(2.6, 3.8, 1.6, 0.8), mgp = c(2.6, 0.5, 0), tcl = -0.3, las = 1, bty = "l")
+plot(fecha, yall, type = "n", ylim = c(4850, 7000), xlab = "", ylab = "cts/min")
+abline(h = seq(5000, 7000, 500), col = "grey90", lwd = 0.8)
+lines(fecha, yall, col = azul, lwd = 0.9); lines(fecha, med, col = gris, lwd = 0.9)
+abline(v = corte, lty = 2, col = gris)
+text(corte, 6960, "entrenamiento (671)", pos = 2, cex = 0.8, col = gris)
+text(corte, 6960, "validación (168)", pos = 4, cex = 0.8, col = gris)
+points(fecha[at$index], yall[at$index], pch = 16, col = nar)
+legend("bottomleft", c("promedio de 27 días", "media móvil (13 bloques)", "atípico (tsoutliers)"),
+       col = c(azul, gris, nar), lty = c(1, 1, NA), pch = c(NA, NA, 16), bty = "n", cex = 0.8)
+```
+
+# Dependencia y ciclo
+
+```{r acf-pacf}
+a <- acf(y, lag.max = 300, plot = FALSE)$acf[, 1, 1]
+p <- pacf(y, lag.max = 40, plot = FALSE)$acf[, 1, 1]
+banda <- 1.96 / sqrt(n)
+c(rho1 = round(a[2], 3), pacf1 = round(p[1], 3), pacf2 = round(p[2], 3), banda = round(banda, 3))
+chk("3", "ACF rezago 1", 0.970, a[2], 3)
+chk("3", "PACF rezago 2", 0.097, p[2], 3)
+```
+
+**Periodograma** de los residuos de $y_t = \beta_0 + \beta_1 t + \beta_2 t^2 + e_t$ (ruta de la Clase 05), con la normalización de Palma (2016, §4.4):
+$$I(\lambda) = \frac{1}{2\pi n}\left|\sum_{t=1}^{n} x_t\, e^{-i\lambda t}\right|^2 .$$
+El pico se ubica maximizando $I(\lambda)$ en frecuencias continuas, no solo en las de Fourier $\lambda_j = 2\pi j/n$.
+
+```{r periodograma}
+x  <- resid(lm(y ~ t + I(t^2)))
+Iper <- function(l) Mod(sum(x * exp(-1i * l * t)))^2 / (2 * pi * n)
+lj <- 2 * pi * (1:floor(n/2)) / n; Ij <- sapply(lj, Iper)
+gm <- optimize(Iper, c(0.035, 0.05), maximum = TRUE)$maximum
+Pm <- 2 * pi / gm
+c(P_pico = round(Pm, 1), anios = round(Pm * 27 / 365.25, 1), P_anual = round(365.25 / 27, 2))
+chk("3", "pico del periodograma (bloques)", 147.8, Pm, 1)
+chk("3", "período anual (bloques)", 13.53, 365.25 / 27, 2)
+
+## Estacionalidad anual: ordenada en la frecuencia de Fourier más cercana frente a sus vecinas
+ja <- round(n / (365.25 / 27))
+round(Ij[ja] / median(Ij[(ja - 10):(ja + 10)]), 2)
+```
+
+```{r fig2, fig.height = 3, fig.cap = "Figura 2. Entrenamiento. ACF (300 rezagos), PACF y periodograma de la serie sin tendencia cuadrática."}
+par(mfrow = c(1, 3), mar = c(3.6, 3.6, 1.6, 0.6), mgp = c(2.3, 0.5, 0), tcl = -0.3, las = 1, bty = "l")
+plot(0:300, a, type = "h", col = azul, ylim = c(-0.6, 1), xlab = "rezago (bloques)", ylab = "ACF")
+abline(h = 0, col = gris); abline(h = c(-banda, banda), lty = 2, col = nar)
+plot(1:40, p, type = "h", col = azul, lwd = 1.5, ylim = c(-0.3, 1), xlab = "rezago (bloques)", ylab = "PACF")
+abline(h = 0, col = gris); abline(h = c(-banda, banda), lty = 2, col = nar)
+g <- seq(0.005, 0.3, by = 0.0005)
+plot(g, sapply(g, Iper) / 1e5, type = "l", col = gris, xlab = expression(lambda ~ "(rad/bloque)"),
+     ylab = expression("periodograma" ~ (10^5)))
+points(lj[lj <= 0.3], Ij[lj <= 0.3] / 1e5, pch = 16, cex = 0.6, col = azul)
+abline(v = gm, lty = 2, col = nar)
+text(gm, max(Ij) / 1e5 * 0.95, sprintf("P = %.1f", Pm), pos = 4, cex = 0.9)
+```
+
+# Estacionariedad y transformaciones
+
+## Varianza
+
+```{r varianza}
+## DE de las diferencias y media del nivel en ventanas de 27 bloques
+gv <- ceiling(t / 27)
+de_dif <- tapply(c(NA, diff(y)), gv, sd, na.rm = TRUE)
+nivel  <- tapply(y, gv, mean)
+lam <- BoxCox.lambda(y)                      # Guerrero; cota superior = 2
+cv_bc <- cor(tapply(c(NA, diff(BoxCox(y, 2))), gv, sd, na.rm = TRUE), nivel)
+c(cor_nivel = round(cor(de_dif, nivel), 2), lambda = round(lam, 2), cor_con_lambda2 = round(cv_bc, 2))
+chk("4", "cor(DE diferencias, nivel)", -0.73, cor(de_dif, nivel), 2)
+chk("4", "lambda Box-Cox", 2, lam, 0)
+```
+
+Con $\lambda = 2$ la correlación sigue siendo la misma: Box-Cox no estabiliza la dispersión, y no se transforma la serie.
+
+## Media: Tabla 1 (ADF y KPSS)
+
+Especificación que reproduce el informe: ADF con `ur.df(..., lags = 20, selectlags = "AIC")` y KPSS con `ur.kpss(..., lags = "short")`.
+
+```{r tabla1}
+adf  <- function(z, type) ur.df(z, type = type, lags = 20, selectlags = "AIC")
+kpss <- function(z, type) ur.kpss(z, type = type, lags = "short")
+
+## (i) niveles
+a_c <- adf(y, "drift"); a_t <- adf(y, "trend"); k_m <- kpss(y, "mu"); k_t <- kpss(y, "tau")
+## (ii) residuos armónicos: y - (constante + tendencia + armónico de P = 148), por MCO
+Zh <- cbind(1, t, cos(2*pi*t/148), sin(2*pi*t/148))
+h_res <- resid(lm(y ~ Zh - 1))
+a_h <- adf(h_res, "none"); k_h <- kpss(h_res, "mu")
+## (iii) primera diferencia
+dy <- diff(y); a_d <- adf(dy, "none"); k_d <- kpss(dy, "mu")
+
+f <- function(s, c) sprintf("%.3f (%.2f)", s, c)
+tabla1 <- data.frame(
+  Serie = c("(i) Niveles", "(ii) Residuos armónicos", "(iii) Primera diferencia"),
+  `ADF const.` = c(f(a_c@teststat[1], a_c@cval[1, 2]), sprintf("%.3f*", a_h@teststat[1]), sprintf("%.3f* (%.2f)", a_d@teststat[1], a_d@cval[1, 2])),
+  `ADF tend.`  = c(f(a_t@teststat[1], a_t@cval[1, 2]), "—", "—"),
+  `KPSS mu`    = c(f(k_m@teststat, k_m@cval[2]), sprintf("%.3f", k_h@teststat), f(k_d@teststat, k_d@cval[2])),
+  `KPSS tau`   = c(f(k_t@teststat, k_t@cval[2]), "—", "—"), check.names = FALSE)
+tabla1
+```
+
+\* Sin constante ni tendencia (`type = "none"`). Los críticos de la fila (ii) se simulan abajo.
+
+```{r chk-tabla1, include = FALSE}
+chk("Tabla 1", "ADF const. niveles", -2.643, a_c@teststat[1], 3)
+chk("Tabla 1", "ADF tend. niveles", -2.809, a_t@teststat[1], 3)
+chk("Tabla 1", "KPSS mu niveles", 0.851, k_m@teststat, 3)
+chk("Tabla 1", "KPSS tau niveles", 0.460, k_t@teststat, 3)
+chk("Tabla 1", "ADF residuos armónicos", -3.464, a_h@teststat[1], 3)
+chk("Tabla 1", "KPSS residuos armónicos", 0.995, k_h@teststat, 3)
+chk("Tabla 1", "ADF diferencia", -14.272, a_d@teststat[1], 3)
+chk("Tabla 1", "KPSS diferencia", 0.052, k_d@teststat, 3)
+```
+
+**Valores críticos simulados para la fila (ii).** A cada serie simulada se le quita lo mismo que a la real (constante, tendencia y armónico de $P = 148$): caminata aleatoria bajo $H_0$ del ADF y ruido blanco bajo $H_0$ del KPSS.
+
+```{r criticos-simulados, cache = TRUE}
+set.seed(2026)
+H <- diag(n) - Zh %*% solve(crossprod(Zh), t(Zh))       # proyector a los residuos de MCO
+adf_aic <- replicate(nrep, ur.df(as.vector(H %*% cumsum(rnorm(n))), type = "none", lags = 20, selectlags = "AIC")@teststat[1])
+adf_bic <- replicate(nrep, ur.df(as.vector(H %*% cumsum(rnorm(n))), type = "none", lags = 20, selectlags = "BIC")@teststat[1])
+kps_sim <- replicate(nrep, ur.kpss(as.vector(H %*% rnorm(n)), type = "mu", lags = "short")@teststat)
+a_hb <- ur.df(h_res, type = "none", lags = 20, selectlags = "BIC")@teststat[1]
+c(critico_ADF_AIC = round(quantile(adf_aic, 0.05), 2), p_ADF_AIC = round(mean(adf_aic <= a_h@teststat[1]), 3),
+  ADF_BIC = round(a_hb, 3), critico_ADF_BIC = round(quantile(adf_bic, 0.05), 2), p_ADF_BIC = round(mean(adf_bic <= a_hb), 3),
+  critico_KPSS = round(quantile(kps_sim, 0.95), 3))
+```
+
+```{r chk-criticos, include = FALSE}
+chk("Tabla 1", "crítico simulado ADF (ii)", -3.49, quantile(adf_aic, 0.05), 2)
+chk("Tabla 1", "crítico simulado KPSS (ii)", 0.145, quantile(kps_sim, 0.95), 3)
+chk("4", "p ADF residuos (AIC), informe redondea 0.0525", 0.053, mean(adf_aic <= a_h@teststat[1]), 4, tol = 0.0006)
+chk("4", "p ADF residuos (BIC)", 0.010, mean(adf_bic <= a_hb), 3)
+```
+
+```{r ndiffs-deriva}
+## ndiffs (forecast): KPSS por defecto; ADF y PP
+c(kpss = ndiffs(y, test = "kpss"), adf = ndiffs(y, test = "adf"), pp = ndiffs(y, test = "pp"))
+## Deriva de la primera diferencia: H0: E[(1-B) y_t] = 0
+tt_dy <- t.test(dy); round(tt_dy$p.value, 3)
+chk("4", "ndiffs KPSS", 1, ndiffs(y, test = "kpss"), 0)
+chk("4", "ndiffs ADF", 0, ndiffs(y, test = "adf"), 0)
+chk("4", "ndiffs PP", 0, ndiffs(y, test = "pp"), 0)
+chk("4", "p prueba t de deriva", 0.885, tt_dy$p.value, 3)
+```
+
+## Tendencia determinista vs. estocástica
+
+**(i) DE por tramos.** Cinco tramos de 135 bloques (≈ 10 años). En una caminata aleatoria la DE total es mucho mayor que la DE dentro de cada tramo.
+
+```{r de-tramos, cache = TRUE}
+g5 <- cut(t, c(0, 135, 270, 405, 540, 671))
+s5 <- tapply(y, g5, sd); round(s5, 1)
+razon <- sd(y) / mean(s5)
+set.seed(2026)
+r_rw <- replicate(5000, { w <- cumsum(rnorm(n)); sd(w) / mean(tapply(w, g5, sd)) })
+c(razon_datos = round(razon, 2), mediana_caminata = round(median(r_rw), 2), P = mean(r_rw <= razon))
+chk("4", "DE mínima por tramo", 232.0, min(s5), 1)
+chk("4", "DE máxima por tramo", 399.5, max(s5), 1)
+```
+
+**(ii) Sobrediferenciación.** Al diferenciar los residuos armónicos, el MA queda cerca de $-1$ (no invertibilidad).
+
+```{r sobrediferenciacion}
+f111 <- Arima(h_res, order = c(1, 1, 1)); f111
+chk("4", "theta ARIMA(1,1,1) residuos", -0.852, coef(f111)["ma1"], 3)
+chk("4", "EE theta ARIMA(1,1,1)", 0.061, sqrt(f111$var.coef["ma1", "ma1"]), 3)
+```
+
+**(iii) y estacionalidad.** Máximos locales de la media móvil de 13 bloques (mínimos solares): su nivel y su separación.
+
+```{r maximos-mm}
+picos <- function(z, w = 50) {
+  m <- stats::filter(z, rep(1/13, 13), sides = 2)
+  k <- which(sapply(seq_along(m), function(i) !is.na(m[i]) &&
+             m[i] == max(m[max(1, i - w):min(length(m), i + w)], na.rm = TRUE)))
+  data.frame(bloque = k, centro = bl$centro[k], media_movil = round(m[k], 1))
+}
+pk <- picos(y); pk
+c(sep_min = min(diff(pk$bloque)), sep_max = max(diff(pk$bloque)))
+round(range(diff(pk$bloque)) * 27 / 365.25, 1)
+chk("4", "nivel mín. de los máximos (media móvil)", 6460, min(pk$media_movil), 0)
+chk("4", "nivel máx. de los máximos (media móvil)", 6815, max(pk$media_movil), 0)
+chk("4", "separación mínima (bloques)", 136, min(diff(pk$bloque)), 0)
+chk("4", "separación máxima (bloques)", 164, max(diff(pk$bloque)), 0)
+```
+
+# Modelo preliminar
+
+$$
+\begin{aligned}
+y_t &= \beta_0 + \beta_1 t + A\cos\!\left(\tfrac{2\pi t}{P}\right) + B\sin\!\left(\tfrac{2\pi t}{P}\right) + \omega\,\delta^{t-362}\,\mathbb{I}(t \ge 362) + \eta_t,\\
+(1 - \phi_1 B)\,\eta_t &= (1 + \theta_1 B)\,Z_t, \qquad Z_t \sim \text{RB}(0, \sigma^2).
+\end{aligned}
+$$
+
+## Intervención TC y período por `nls`
+
+```{r delta-nls}
+ajusta_nls <- function(delta) {
+  xt <- ifelse(t >= 362, delta^(t - 362), 0)
+  l0 <- lm(y ~ t + cos(2*pi*t/148) + sin(2*pi*t/148) + xt)          # valores iniciales
+  st <- setNames(as.list(c(coef(l0), 148)), c("b0", "b1", "A", "B", "om", "P"))
+  nls(y ~ b0 + b1*t + A*cos(2*pi*t/P) + B*sin(2*pi*t/P) + om*xt, start = st)
+}
+deltas <- c(0.3, 0.5, 0.7, 0.9)
+grilla <- sapply(deltas, function(dl) AIC(ajusta_nls(dl)))
+data.frame(delta = deltas, AIC = round(grilla, 2))
+delta <- deltas[which.min(grilla)]
+xt <- ifelse(t >= 362, delta^(t - 362), 0)
+m_nls <- ajusta_nls(delta)
+round(summary(m_nls)$coefficients, 3)
+Pn <- unname(coef(m_nls)["P"])
+c(delta = delta, vida_media = round(log(0.5) / log(delta), 2), P = round(Pn, 2),
+  EE_P = round(summary(m_nls)$coefficients["P", 2], 2), anios = round(Pn * 27 / 365.25, 2))
+chk("5", "delta elegido", 0.7, delta, 1)
+chk("5", "vida media de la TC (bloques)", 1.94, log(0.5) / log(delta), 2)
+chk("5", "P nls", 148.32, Pn, 2)
+chk("5", "EE de P (nls)", 0.69, summary(m_nls)$coefficients["P", 2], 2)
+chk("5", "P en años", 10.96, Pn * 27 / 365.25, 2)
+```
+
+**IC 95 % de $P$ por perfil de verosimilitud** con errores ARMA(1,1): $\{P : 2[\ell(\hat P) - \ell(P)] \le \chi^2_{1;0.95}\}$.
+
+```{r perfil-P, cache = TRUE}
+ell <- function(P) Arima(y, order = c(1, 0, 1),
+                         xreg = cbind(t = t, cos = cos(2*pi*t/P), sin = sin(2*pi*t/P), x = xt))$loglik
+op <- optimize(ell, c(140, 160), maximum = TRUE)
+fp <- function(P) ell(P) - (op$objective - qchisq(0.95, 1) / 2)
+ic_P <- c(uniroot(fp, c(130, op$maximum))$root, uniroot(fp, c(op$maximum, 170))$root)
+round(c(P_perfil = op$maximum, ic_P), 1); round(ic_P * 27 / 365.25, 1)
+chk("5", "IC P perfil, límite inferior", 141.8, ic_P[1], 1)
+chk("5", "IC P perfil, límite superior", 154.5, ic_P[2], 1)
+```
+
+## Competencia de dependencia: Tabla 2
+
+Sobre los residuos de `nls`. Los ARMA van sin media (los residuos de `nls` ya tienen media cero); ARFIMA con `fracdiff`. El ARIMA(0,1,2) sin ciclo modela $y_t$ diferenciada: su AIC no es comparable con los demás.
+
+```{r tabla2}
+e_nls <- resid(m_nls)
+ic <- function(f) c(AIC = AIC(f), BIC = BIC(f))
+mods <- list(
+  `AR(1)`          = Arima(e_nls, order = c(1, 0, 0), include.mean = FALSE),
+  `AR(2)`          = Arima(e_nls, order = c(2, 0, 0), include.mean = FALSE),
+  `ARMA(1,1)`      = Arima(e_nls, order = c(1, 0, 1), include.mean = FALSE),
+  `ARMA(2,1)`      = Arima(e_nls, order = c(2, 0, 1), include.mean = FALSE),
+  `ARFIMA(1,d,0)`  = fracdiff(e_nls, nar = 1, nma = 0),
+  `ARFIMA(1,d,1)`  = fracdiff(e_nls, nar = 1, nma = 1),
+  `ARIMA(0,1,2) ref.` = Arima(y, order = c(0, 1, 2)))
+tabla2 <- round(sapply(mods, ic), 2); tabla2
+c(d_ARFIMA_10 = signif(mods$`ARFIMA(1,d,0)`$d, 2), d_ARFIMA_11 = signif(mods$`ARFIMA(1,d,1)`$d, 2))
+```
+
+```{r chk-tabla2, include = FALSE}
+inf_aic <- c(7846.31, 7836.32, 7834.62, 7830.31, 7847.96, 7836.22, 7879.94)
+inf_bic <- c(7855.33, 7849.84, 7848.14, 7848.35, 7861.49, 7854.25, 7893.46)
+for (k in seq_along(mods)) {
+  chk("Tabla 2", paste("AIC", names(mods)[k]), inf_aic[k], tabla2["AIC", k], 2)
+  chk("Tabla 2", paste("BIC", names(mods)[k]), inf_bic[k], tabla2["BIC", k], 2)
+}
+```
+
+**Variance plot y R/S (Clase 12).** Estiman $d \approx 0.47$, pero un AR(1) de memoria corta con $\phi = 0.955$ da lo mismo: no son concluyentes.
+
+```{r memoria-larga, cache = TRUE}
+varlm <- function(x, m) { n <- length(x); n1 <- min(trunc(n/2), m + 1); s2 <- numeric(n1 - 1)
+  for (k in 2:n1) { mm <- trunc(n/k); xb <- sapply(1:mm, function(j) mean(x[((j-1)*k + 1):(j*k)])); s2[k-1] <- var(xb) }
+  s2 }
+d_var <- function(x, m = 10) { fit <- lsfit(log(1:m), log(varlm(x, m)[1:m]))$coef; unname((1 + fit[2]) / 2) }
+rrs <- function(z) { a <- cumsum(z) - seq_along(z) * mean(z); (max(a) - min(a)) / sd(z) }
+d_rs <- function(X) { RS <- c(); K <- c(); n <- length(X)
+  for (k in seq(10, 200, 10)) for (s in 1:(n - k + 1)) { RS <- c(RS, rrs(X[s:(s + k - 1)])); K <- c(K, k) }
+  unname(coef(lm(log(RS) ~ log(K)))[2] - 1/2) }
+set.seed(3907)
+sim <- t(replicate(if (isTRUE(params$rapido)) 20 else 100,
+                   { a1 <- arima.sim(list(ar = 0.955), n = n); c(d_var(a1), d_rs(a1)) }))
+data.frame(metodo = c("variance plot", "R/S"),
+           d_residuos_nls = round(c(d_var(e_nls), d_rs(e_nls)), 3),
+           d_AR1_simulado = round(colMeans(sim), 3))
+chk("5", "d variance plot (informe: ≈ 0.47)", 0.47, d_var(e_nls), 3, tol = 0.01)
+chk("5", "d R/S (informe: ≈ 0.47)", 0.47, d_rs(e_nls), 3, tol = 0.01)
+```
+
+## Estimación conjunta (máxima verosimilitud, $P$ fijo en $\hat P$)
+
+```{r conjunto}
+X <- cbind(t = t, cos = cos(2*pi*t/Pn), sin = sin(2*pi*t/Pn), x = xt)
+fit <- Arima(y, order = c(1, 0, 1), xreg = X)
+fit
+coeftest(fit)
+cf <- coef(fit); se <- sqrt(diag(fit$var.coef))
+amp <- sqrt(cf["cos"]^2 + cf["sin"]^2)
+```
+
+```{r derivados}
+## Ciclo y parte determinista ajustados
+hc  <- cf["cos"] * X[, "cos"] + cf["sin"] * X[, "sin"]
+det <- cf["intercept"] + cf["t"] * t + hc + cf["x"] * xt
+r2  <- function(f) 100 * (1 - var(y - f) / var(y))
+
+## Caída de junio de 1991 relativa al nivel sin la intervención (y_362 - omega)
+caida_pct <- -cf["x"] / (y[362] - cf["x"]) * 100
+
+## Sin tendencia
+fit0 <- Arima(y, order = c(1, 0, 1), xreg = X[, -1])
+
+## Fase: máximos del armónico y mínimos solares (WDC-SILSO, sunspot.month suavizado a 13 meses)
+fase <- atan2(cf["sin"], cf["cos"])
+tmax <- unname(fase / (2*pi) * Pn + Pn * (1:4))
+fmax <- as.Date("1964-09-17") + round((tmax - 1) * 27 + 13)
+ss <- datasets::sunspot.month; ts_ <- as.numeric(time(ss))
+s13 <- stats::filter(as.numeric(ss), c(0.5, rep(1, 11), 0.5) / 12, sides = 2)
+fmin <- sapply(list(c(1973, 1979), c(1984, 1989), c(1994, 1999), c(2006, 2011)),
+               function(r) { k <- which(ts_ >= r[1] & ts_ < r[2]); ts_[k[which.min(s13[k])]] })
+mes  <- function(a) floor(a) * 12 + round((a - floor(a)) * 12)
+amax <- as.numeric(format(fmax, "%Y")) + (as.numeric(format(fmax, "%m")) - 1) / 12
+
+list(
+  phi = round(c(est = cf["ar1"], EE = se["ar1"]), 3),
+  vida_media_phi = round(log(0.5) / log(cf["ar1"]), 1),
+  theta = round(c(est = cf["ma1"], EE = se["ma1"]), 3),
+  amplitud = round(c(amp = amp, pct_media = 100 * amp / mean(y)), 1),
+  A_B = round(c(A = cf["cos"], EE_A = se["cos"], B = cf["sin"], EE_B = se["sin"]), 1),
+  var_explicada = round(c(ciclo = r2(hc), ciclo_tend_interv = r2(det)), 1),
+  max_armonico = format(fmax),
+  min_solares = sprintf("%d-%02d", floor(fmin), round((fmin - floor(fmin)) * 12) + 1),
+  distancia_meses = abs(mes(amax) - mes(fmin)),
+  omega = round(c(est = cf["x"], EE = se["x"], caida_pct = caida_pct), 1),
+  beta1 = round(c(est = cf["t"], por_decada = cf["t"] * 3652.5 / 27, en_168 = cf["t"] * 168,
+                  p = 2 * pnorm(-abs(cf["t"] / se["t"]))), 3),
+  AIC_con_sin_tend = round(c(con = fit$aic, sin = fit0$aic), 1),
+  BIC_con_sin_tend = round(c(con = fit$bic, sin = fit0$bic), 1))
+```
+
+```{r chk-conjunto, include = FALSE}
+chk("5", "phi", 0.955, cf["ar1"], 3); chk("5", "EE phi", 0.012, se["ar1"], 3)
+chk("5", "vida media del choque (bloques)", 15, log(0.5) / log(cf["ar1"]), 0)
+chk("5", "theta", -0.149, cf["ma1"], 3); chk("5", "EE theta", 0.044, se["ma1"], 3)
+chk("5", "amplitud", 356.0, amp, 1); chk("5", "amplitud % de la media", 5.8, 100 * amp / mean(y), 1)
+chk("5", "A", 352.1, cf["cos"], 1); chk("5", "EE A", 59.2, se["cos"], 1)
+chk("5", "B", -52.0, cf["sin"], 1); chk("5", "EE B", 61.0, se["sin"], 1)
+chk("5", "% varianza ciclo", 50.6, r2(hc), 1); chk("5", "% varianza ciclo+tend+interv", 57.7, r2(det), 1)
+chk("5", "máx. armónico a ≤ 12 meses del mín. solar (1 = sí)", 1, max(abs(mes(amax) - mes(fmin))) <= 12, 0)
+chk("5", "omega", -659.5, cf["x"], 1); chk("5", "EE omega", 76.7, se["x"], 1)
+chk("5", "caída % junio 1991", 11.9, caida_pct, 1)
+chk("5", "beta1", 0.427, cf["t"], 3); chk("5", "beta1 por década", 57.8, cf["t"] * 3652.5 / 27, 1)
+chk("5", "p de beta1", 0.122, 2 * pnorm(-abs(cf["t"] / se["t"])), 3)
+chk("5", "AIC sin tendencia", 7805.5, fit0$aic, 1); chk("5", "AIC con tendencia", 7805.4, fit$aic, 1)
+chk("5", "tendencia en 168 bloques", 72, cf["t"] * 168, 0)
+```
+
+Nota: el chequeo de "12 meses o menos" se registra como 1 = sí. Se deja ajustado el ARIMA(0,1,2) de referencia (`mods$"ARIMA(0,1,2) ref."`) para el Hito 3.
+
+# Diagnóstico inicial
+
+```{r diagnostico}
+r <- as.numeric(resid(fit))
+lb20  <- Box.test(r, lag = 20, type = "Ljung-Box", fitdf = 2)
+lb_k  <- sapply(3:36, function(k) Box.test(r, lag = k, type = "Ljung-Box", fitdf = 2)$p.value)
+lb_r2 <- Box.test(r^2, lag = 20, type = "Ljung-Box")
+fit21 <- Arima(y, order = c(2, 0, 1), xreg = X); r21 <- as.numeric(resid(fit21))
+mom <- function(k) mean((r - mean(r))^k)
+asim <- mom(3) / mom(2)^1.5; curt <- mom(4) / mom(2)^2
+jb <- jarque.bera.test(r); sw <- shapiro.test(r)
+## Heterocedasticidad: DE de r_t según la fase del ciclo ajustado (armónico < 0: tasa baja, máximo solar)
+de_fase <- c(max_solar = sd(r[hc < 0]), min_solar = sd(r[hc > 0]))
+bp <- bptest(r ~ X[, "cos"] + X[, "sin"])
+list(LB20 = round(c(p = lb20$p.value, gl = lb20$parameter), 3), LB_min_3a36 = round(min(lb_k), 3),
+     residuo_362 = round(r[362], 1), residuo_530 = round(r[530], 0),
+     ARMA21 = round(c(LB20 = Box.test(r21, 20, "Ljung-Box", fitdf = 3)$p.value,
+                      LB20_r2 = Box.test(r21^2, 20, "Ljung-Box")$p.value), 4),
+     normalidad = c(asimetria = round(asim, 2), curtosis = round(curt, 2), p_JB = signif(jb$p.value, 2), p_SW = signif(sw$p.value, 2)),
+     DE_por_fase = round(de_fase, 1), p_BP = signif(bp$p.value, 2), p_LB_r2 = round(lb_r2$p.value, 4))
+```
+
+```{r chk-diag, include = FALSE}
+chk("6", "Ljung-Box 20 rezagos (p)", 0.499, lb20$p.value, 3)
+chk("6", "gl Ljung-Box", 18, lb20$parameter, 0)
+chk("6", "LB p mín. rezagos 3–36 ≥ 0.10", 1, min(lb_k) >= 0.10, 0)
+chk("6", "residuo bloque 362", 12.2, r[362], 1)
+chk("6", "ARMA(2,1) LB (p)", 0.78, Box.test(r21, 20, "Ljung-Box", fitdf = 3)$p.value, 2)
+chk("6", "ARMA(2,1) LB r² (p)", 0.002, Box.test(r21^2, 20, "Ljung-Box")$p.value, 3)
+chk("6", "asimetría", -1.21, asim, 2); chk("6", "curtosis", 8.29, curt, 2)
+chk("6", "residuo bloque 530", -519, r[530], 0)
+chk("6", "DE r cerca del máximo solar", 97.9, de_fase[1], 1)
+chk("6", "DE r cerca del mínimo solar", 56.3, de_fase[2], 1)
+chk("6", "LB r² (p)", 0.0088, lb_r2$p.value, 4)
+```
+
+**Estabilidad por mitades** (1964–1989 y 1989–2014), con $P$ fijo.
+
+```{r mitades}
+ajusta_tramo <- function(hh, extra = NULL) {
+  tt <- t[hh]; Xh <- cbind(tt = tt, cos = cos(2*pi*tt/Pn), sin = sin(2*pi*tt/Pn))
+  if (any(xt[hh] > 0)) Xh <- cbind(Xh, x = xt[hh])
+  if (!is.null(extra)) Xh <- cbind(Xh, extra[hh, , drop = FALSE])
+  Arima(y[hh], order = c(1, 0, 1), xreg = Xh)
+}
+amp_se <- function(f) { c_ <- coef(f); V <- f$var.coef[c("cos", "sin"), c("cos", "sin")]
+  a_ <- sqrt(c_["cos"]^2 + c_["sin"]^2); gr <- c(c_["cos"], c_["sin"]) / a_
+  c(amp = unname(a_), EE = sqrt(drop(t(gr) %*% V %*% gr))) }
+zdif <- function(a, b, k) (coef(b)[k] - coef(a)[k]) / sqrt(a$var.coef[k, k] + b$var.coef[k, k])
+h1 <- ajusta_tramo(1:335); h2 <- ajusta_tramo(336:671)
+## Segunda mitad modelando también marzo de 1991 (bloque 359) y octubre de 2003 (bloque 530)
+h2p <- ajusta_tramo(336:671, cbind(p359 = as.numeric(t == 359), p530 = as.numeric(t == 530)))
+h2t <- ajusta_tramo(336:671, cbind(tc359 = ifelse(t >= 359, 0.7^(t - 359), 0), tc530 = ifelse(t >= 530, 0.7^(t - 530), 0)))
+data.frame(mitad = c("1964–1989", "1989–2014"),
+           amplitud = round(c(amp_se(h1)[1], amp_se(h2)[1]), 1), EE_amp = round(c(amp_se(h1)[2], amp_se(h2)[2]), 1),
+           phi = round(c(coef(h1)["ar1"], coef(h2)["ar1"]), 3), theta = round(c(coef(h1)["ma1"], coef(h2)["ma1"]), 3))
+round(c(z_theta = zdif(h1, h2, "ma1"), z_con_pulsos = zdif(h1, h2p, "ma1"), z_con_TC = zdif(h1, h2t, "ma1"),
+        z_phi = zdif(h1, h2, "ar1")), 2)
+chk("6", "amplitud 1.ª mitad", 361.6, amp_se(h1)[1], 1); chk("6", "amplitud 2.ª mitad", 386.6, amp_se(h2)[1], 1)
+chk("6", "phi 1.ª mitad", 0.917, coef(h1)["ar1"], 3); chk("6", "phi 2.ª mitad", 0.932, coef(h2)["ar1"], 3)
+chk("6", "theta 1.ª mitad", -0.01, coef(h1)["ma1"], 2); chk("6", "theta 2.ª mitad", -0.25, coef(h2)["ma1"], 2)
+chk("6", "z theta", -2.7, zdif(h1, h2, "ma1"), 1)
+```
+
+```{r fig3, fig.height = 2.6, fig.cap = "Figura 3. Residuos del modelo conjunto. (a) ACF de r_t; (b) ACF de r_t²; (c) QQ normal de r_t estandarizados. Líneas discontinuas: ±1.96/√n."}
+z <- r / sqrt(fit$sigma2)
+par(mfrow = c(1, 3), mar = c(3.4, 3.4, 1.6, 0.5), mgp = c(2.1, 0.5, 0), tcl = -0.3, las = 1, bty = "n")
+for (k in 1:2) {
+  ak <- acf(if (k == 1) r else r^2, lag.max = 36, plot = FALSE)$acf[-1]
+  plot(1:36, ak, type = "h", lwd = 2, col = azul, ylim = c(-0.1, 0.12), xlab = "rezago (bloques)", ylab = "ACF",
+       main = if (k == 1) expression("(a) ACF de" ~ r[t]) else expression("(b) ACF de" ~ r[t]^2), font.main = 1, adj = 0)
+  abline(h = 0); abline(h = c(-banda, banda), lty = 2, col = gris)
+}
+qq <- qqnorm(z, plot.it = FALSE)
+plot(qq$x, qq$y, pch = 16, cex = 0.4, col = azul, xlab = "cuantil teórico N(0,1)", ylab = "cuantil muestral",
+     main = "(c) QQ normal", font.main = 1, adj = 0)
+abline(0, 1, lty = 2, col = gris)
+```
+
+# Tabla de verificación {#verificacion}
+
+```{r verificacion}
+cat(sprintf("Coinciden %d de %d cifras.\n", sum(.chk$Coincide), nrow(.chk)))
+.chk[!.chk$Coincide, ]
+```
+
+<details><summary>Todas las cifras</summary>
+
+```{r verificacion-todas}
+.chk
+```
+
+</details>
+
+# Diferencias con el informe y con scripts anteriores
+
+- **IC 95 % de $P$ por perfil:** aquí da $[141.5;\ 154.7]$ y el informe dice $[141.8;\ 154.5]$. Probé `forecast::Arima` y `stats::arima`, en grilla y con `uniroot`, y el intervalo no cambia; no hay script guardado de la cifra original. La diferencia no altera la conclusión (10.5 a 11.4 años), pero conviene usar en el Hito 3 la cifra de este documento.
+- Los valores simulados (críticos de la Tabla 1, $p$ del ADF, variance plot y R/S del AR(1)) dependen de la semilla y de la versión de R; con otras versiones pueden moverse en el último decimal.
+
+- `hito2/paso1_exploratorio.R` (paso 1, 14-nov) usa **mediana** móvil de 13 bloques en la Figura 1 y el periodograma sin quitar tendencia, con normalización $1/n$ (pico en $P = 149$). El informe revisado usa **media** móvil y periodograma de los residuos de la tendencia cuadrática con normalización $1/(2\pi n)$ (pico en $147.8$). Aquí se sigue el informe.
+- El informe original del grupo tenía valores críticos de la fila (ii) de la Tabla 1 que no correspondían y una amplitud por mitades sin la TC; ambos se corrigieron en la revisión y aquí se reproducen los corregidos.
+
+# Sesión
+
+```{r sesion}
+sessionInfo()
+```

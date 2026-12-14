@@ -1,0 +1,4 @@
+"prueba";"estadistico";"critico_simulado_5";"p_simulado";"replicas"
+"ADF (rezagos por AIC)";-3,4639;-3,4939;0,0525;2000
+"ADF (rezagos por BIC)";-4,1283;-3,4848;0,01;2000
+"KPSS mu";0,9953;0,1451;0;2000

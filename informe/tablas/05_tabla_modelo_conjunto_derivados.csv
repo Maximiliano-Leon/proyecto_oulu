@@ -1,0 +1,25 @@
+"indicador";"valor"
+"phi";0,955
+"EE phi";0,012
+"vida media de un choque (bloques)";14,965
+"theta";-0,149
+"EE theta";0,044
+"amplitud";355,957
+"amplitud (% de la media)";5,795
+"A";352,135
+"EE A";59,229
+"B";-52,024
+"EE B";61,008
+"% varianza: ciclo";50,595
+"% varianza: ciclo + tendencia + intervención";57,661
+"omega";-659,464
+"EE omega";76,703
+"caída % junio 1991";11,872
+"beta1";0,427
+"beta1 por década";57,826
+"tendencia en 168 bloques";71,814
+"p de beta1";0,122
+"AIC con tendencia";7805,378
+"AIC sin tendencia";7805,507
+"BIC con tendencia";7841,448
+"BIC sin tendencia";7837,068

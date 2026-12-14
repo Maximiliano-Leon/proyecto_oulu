@@ -1,0 +1,107 @@
+"seccion";"cifra";"informe";"script";"coincide"
+"1 Datos";"días con tasa 0";42;42;TRUE
+"1 Datos";"N bloques";839;839;TRUE
+"1 Datos";"bloques con días faltantes";23;23;TRUE
+"1 Datos";"mínimo de días válidos";22;22;TRUE
+"1 Datos";"cambio máx. con interpolación";23,6;23,6;TRUE
+"1 Datos";"n entrenamiento";671;671;TRUE
+"1 Datos";"media entrenamiento";6143;6143;TRUE
+"1 Datos";"DE entrenamiento";358,5;358,5;TRUE
+"2 Descripción";"tendencia MCO (cts/min por década)";49,8;49,8;TRUE
+"2 Descripción";"mínimo (bloque 362)";4895,5;4895,5;TRUE
+"2 Descripción";"bloque mínimo";362;362;TRUE
+"3 Dependencia";"ACF rezago 1";0,97;0,97;TRUE
+"3 Dependencia";"PACF rezago 2";0,097;0,097;TRUE
+"3 Dependencia";"pico del periodograma (bloques)";147,8;147,8;TRUE
+"3 Dependencia";"período anual (bloques)";13,53;13,53;TRUE
+"4 Estacionariedad";"cor(DE diferencias, nivel)";-0,73;-0,73;TRUE
+"4 Estacionariedad";"lambda Box-Cox";2;2;TRUE
+"Tabla 1";"ADF const. niveles";-2,643;-2,643;TRUE
+"Tabla 1";"ADF tend. niveles";-2,809;-2,809;TRUE
+"Tabla 1";"KPSS mu niveles";0,851;0,851;TRUE
+"Tabla 1";"KPSS tau niveles";0,46;0,46;TRUE
+"Tabla 1";"ADF residuos armónicos";-3,464;-3,464;TRUE
+"Tabla 1";"KPSS residuos armónicos";0,995;0,995;TRUE
+"Tabla 1";"ADF diferencia";-14,272;-14,272;TRUE
+"Tabla 1";"KPSS diferencia";0,052;0,052;TRUE
+"Tabla 1";"crítico simulado ADF (ii)";-3,49;-3,49;TRUE
+"Tabla 1";"crítico simulado KPSS (ii)";0,145;0,145;TRUE
+"4 Estacionariedad";"p ADF residuos (AIC), informe redondea 0.0525";0,053;0,0525;TRUE
+"4 Estacionariedad";"p ADF residuos (BIC)";0,01;0,01;TRUE
+"4 Estacionariedad";"ndiffs KPSS";1;1;TRUE
+"4 Estacionariedad";"ndiffs ADF";0;0;TRUE
+"4 Estacionariedad";"ndiffs PP";0;0;TRUE
+"4 Estacionariedad";"p prueba t de deriva";0,885;0,885;TRUE
+"4 Estacionariedad";"DE mínima por tramo";232;232;TRUE
+"4 Estacionariedad";"DE máxima por tramo";399,5;399,5;TRUE
+"4 Estacionariedad";"theta ARIMA(1,1,1) residuos";-0,852;-0,852;TRUE
+"4 Estacionariedad";"EE theta ARIMA(1,1,1)";0,061;0,061;TRUE
+"4 Estacionariedad";"nivel mín. de los máximos (media móvil)";6460;6460;TRUE
+"4 Estacionariedad";"nivel máx. de los máximos (media móvil)";6815;6815;TRUE
+"4 Estacionariedad";"separación mínima (bloques)";136;136;TRUE
+"4 Estacionariedad";"separación máxima (bloques)";164;164;TRUE
+"5 Modelo";"delta elegido";0,7;0,7;TRUE
+"5 Modelo";"vida media de la TC (bloques)";1,94;1,94;TRUE
+"5 Modelo";"P nls";148,32;148,32;TRUE
+"5 Modelo";"EE de P (nls)";0,69;0,69;TRUE
+"5 Modelo";"P en años";10,96;10,96;TRUE
+"5 Modelo";"IC P perfil, límite inferior";141,8;141,5;FALSE
+"5 Modelo";"IC P perfil, límite superior";154,5;154,7;FALSE
+"Tabla 2";"AIC AR(1)";7846,31;7846,31;TRUE
+"Tabla 2";"BIC AR(1)";7855,33;7855,33;TRUE
+"Tabla 2";"AIC AR(2)";7836,32;7836,32;TRUE
+"Tabla 2";"BIC AR(2)";7849,84;7849,84;TRUE
+"Tabla 2";"AIC ARMA(1,1)";7834,62;7834,62;TRUE
+"Tabla 2";"BIC ARMA(1,1)";7848,14;7848,14;TRUE
+"Tabla 2";"AIC ARMA(2,1)";7830,31;7830,31;TRUE
+"Tabla 2";"BIC ARMA(2,1)";7848,35;7848,35;TRUE
+"Tabla 2";"AIC ARFIMA(1,d,0)";7847,96;7847,96;TRUE
+"Tabla 2";"BIC ARFIMA(1,d,0)";7861,49;7861,49;TRUE
+"Tabla 2";"AIC ARFIMA(1,d,1)";7836,22;7836,22;TRUE
+"Tabla 2";"BIC ARFIMA(1,d,1)";7854,25;7854,25;TRUE
+"Tabla 2";"AIC ARIMA(0,1,2) ref.";7879,94;7879,94;TRUE
+"Tabla 2";"BIC ARIMA(0,1,2) ref.";7893,46;7893,46;TRUE
+"5 Modelo";"d variance plot (informe: ≈ 0.47)";0,47;0,477;TRUE
+"5 Modelo";"d R/S (informe: ≈ 0.47)";0,47;0,462;TRUE
+"5 Modelo";"phi";0,955;0,955;TRUE
+"5 Modelo";"EE phi";0,012;0,012;TRUE
+"5 Modelo";"vida media del choque (bloques)";15;15;TRUE
+"5 Modelo";"theta";-0,149;-0,149;TRUE
+"5 Modelo";"EE theta";0,044;0,044;TRUE
+"5 Modelo";"amplitud";356;356;TRUE
+"5 Modelo";"amplitud % de la media";5,8;5,8;TRUE
+"5 Modelo";"A";352,1;352,1;TRUE
+"5 Modelo";"EE A";59,2;59,2;TRUE
+"5 Modelo";"B";-52;-52;TRUE
+"5 Modelo";"EE B";61;61;TRUE
+"5 Modelo";"% varianza ciclo";50,6;50,6;TRUE
+"5 Modelo";"% varianza ciclo+tend+interv";57,7;57,7;TRUE
+"5 Modelo";"máx. armónico a ≤ 12 meses del mín. solar (1 = sí)";1;1;TRUE
+"5 Modelo";"omega";-659,5;-659,5;TRUE
+"5 Modelo";"EE omega";76,7;76,7;TRUE
+"5 Modelo";"caída % junio 1991";11,9;11,9;TRUE
+"5 Modelo";"beta1";0,427;0,427;TRUE
+"5 Modelo";"beta1 por década";57,8;57,8;TRUE
+"5 Modelo";"p de beta1";0,122;0,122;TRUE
+"5 Modelo";"AIC sin tendencia";7805,5;7805,5;TRUE
+"5 Modelo";"AIC con tendencia";7805,4;7805,4;TRUE
+"5 Modelo";"tendencia en 168 bloques";72;72;TRUE
+"6 Diagnóstico";"Ljung-Box 20 rezagos (p, gl = 18)";0,499;0,499;TRUE
+"6 Diagnóstico";"gl Ljung-Box";18;18;TRUE
+"6 Diagnóstico";"LB p mín. rezagos 3–36 ≥ 0.10 (1 = sí)";1;1;TRUE
+"6 Diagnóstico";"residuo bloque 362";12,2;12,2;TRUE
+"6 Diagnóstico";"ARMA(2,1) LB (p)";0,78;0,78;TRUE
+"6 Diagnóstico";"ARMA(2,1) LB r² (p)";0,002;0,002;TRUE
+"6 Diagnóstico";"asimetría";-1,21;-1,21;TRUE
+"6 Diagnóstico";"curtosis";8,29;8,29;TRUE
+"6 Diagnóstico";"residuo bloque 530";-519;-519;TRUE
+"6 Diagnóstico";"DE r cerca del máximo solar";97,9;97,9;TRUE
+"6 Diagnóstico";"DE r cerca del mínimo solar";56,3;56,3;TRUE
+"6 Diagnóstico";"LB r² (p)";0,0088;0,0088;TRUE
+"6 Diagnóstico";"amplitud 1.ª mitad";361,6;361,6;TRUE
+"6 Diagnóstico";"amplitud 2.ª mitad";386,6;386,6;TRUE
+"6 Diagnóstico";"phi 1.ª mitad";0,917;0,917;TRUE
+"6 Diagnóstico";"phi 2.ª mitad";0,932;0,932;TRUE
+"6 Diagnóstico";"theta 1.ª mitad";-0,01;-0,01;TRUE
+"6 Diagnóstico";"theta 2.ª mitad";-0,25;-0,25;TRUE
+"6 Diagnóstico";"z theta";-2,7;-2,7;TRUE

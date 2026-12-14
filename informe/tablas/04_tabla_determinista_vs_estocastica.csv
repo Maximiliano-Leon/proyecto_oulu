@@ -1,0 +1,14 @@
+"indicador";"valor"
+"DE tramo 1";268,7174
+"DE tramo 2";343,0881
+"DE tramo 3";399,4674
+"DE tramo 4";315,0138
+"DE tramo 5";231,9782
+"razón DE total / DE por tramo";1,1503
+"mediana de la razón en caminatas";2,0565
+"P(caminata <= datos)";0,0112
+"Var(diff(res))/Var(res)";0,1302
+"ACF(1) de diff(res)";-0,1296
+"MA(1) de ARIMA(1,1,1) en residuos";-0,8516
+"EE del MA(1)";0,0612
+"p prueba t deriva";0,8846

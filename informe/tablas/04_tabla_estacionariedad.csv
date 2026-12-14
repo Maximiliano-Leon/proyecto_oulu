@@ -1,0 +1,9 @@
+"serie";"prueba";"estadistico";"critico_5";"tipo_critico";"rezagos";"rechaza_H0"
+"(i) niveles";"ADF constante";-2,643;-2,86;"tabulado";20;FALSE
+"(i) niveles";"ADF tendencia";-2,809;-3,41;"tabulado";20;FALSE
+"(i) niveles";"KPSS mu";0,851;0,463;"tabulado";6;TRUE
+"(i) niveles";"KPSS tau";0,46;0,146;"tabulado";6;TRUE
+"(ii) residuos armónicos";"ADF sin constante";-3,464;-3,494;"simulado";20;FALSE
+"(ii) residuos armónicos";"KPSS mu";0,995;0,145;"simulado";6;TRUE
+"(iii) primera diferencia";"ADF sin constante";-14,272;-1,95;"tabulado";20;TRUE
+"(iii) primera diferencia";"KPSS mu";0,052;0,463;"tabulado";6;FALSE

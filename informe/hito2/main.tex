@@ -1,0 +1,191 @@
+% ======================================================================
+% EYP3907 / EYP290i - Proyecto, Hito 2 - maximo 2 paginas
+% Contenido del informe del grupo, reordenado con la estructura por secciones.
+% Compilar con pdfLaTeX. Figuras necesarias (las mismas del proyecto):
+%   fig1_serie.png, fig1_periodograma.png, fig1_acf_pacf.png, fig2_diagnostico.png
+% Las lineas marcadas con "% CAMBIO" son los unicos cambios de contenido.
+% Revision 17-nov: las lineas marcadas con "% REV" aplican la revision
+% (ver el documento "Revision del informe del Hito 2"). Figuras nuevas:
+% fig1_serie.png, fig1_acf_pacf.png, fig1_periodograma.png, figura3_fila.pdf
+% ======================================================================
+\documentclass[10pt,letterpaper,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[top=1.15cm,bottom=1.15cm,left=1.35cm,right=1.35cm]{geometry}
+\usepackage{stfloats} % permite figuras anchas abajo de la pagina ([b])
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[font=footnotesize,labelfont=bf,skip=2.5pt]{caption}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Estilo ----------
+\definecolor{azul}{HTML}{1F4E79}
+\linespread{0.97}
+\setlength{\columnsep}{0.6cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\pagestyle{empty}
+\titleformat{\section}{\normalsize\bfseries\color{azul}}{\thesection.}{0.4em}{}[\vspace{0.5pt}{\color{azul}\titlerule[0.6pt]}] % REV: la linea ya no tacha las letras
+\titlespacing*{\section}{0pt}{5pt}{3pt}
+
+% Imagen: si el archivo aun no esta, deja un recuadro del mismo tamano.
+% Uso: \img{ancho}{alto del recuadro}{archivo}
+\newcommand{\img}[3]{\IfFileExists{#3}{\includegraphics[width=#1]{#3}}%
+  {\fbox{\parbox[c][#2][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{\centering\scriptsize\texttt{\detokenize{#3}}}}}}
+
+\begin{document}
+
+% ---------- Encabezado (sin portada), a lo ancho de ambas columnas ----------
+\twocolumn[{%
+\begin{center}
+  {\large\bfseries\color{azul} Modelamiento de series de tiempo de rayos cósmicos galácticos (estación de Oulu)}\\[2pt]
+  {\small EYP3907 / EYP290i \;\textbullet\; Análisis exploratorio y modelamiento preliminar \;\textbullet\; 16 de noviembre de 2026}\\[2pt]
+  {\small\textbf{Integrantes:} Cristóbal Honorato, Maximiliano León, Benjamín Mondaca, Diego Rodríguez}
+\end{center}
+\vspace{-7pt}{\color{azul}\hrule height 0.8pt}\vspace{2pt}
+}]
+
+
+
+% Figura ancha: se declara aqui para que LaTeX la ubique abajo de la pagina 1. No mover.
+\begin{figure*}[b]
+  \centering
+  \img{0.49\textwidth}{3.9cm}{fig1_acf_pacf.png}\hfill
+  \img{0.49\textwidth}{3.9cm}{fig1_periodograma.png}
+  \setcounter{figure}{1}% se declara antes, pero es la Figura 2
+  \caption{Entrenamiento. \textbf{Izquierda:} ACF ($300$ rezagos) y PACF. \textbf{Derecha:} periodograma de la serie sin tendencia cuadrática.}
+  \label{fig:dep}
+\end{figure*}
+
+\section{Datos y limpieza}
+Se analiza la tasa diaria de conteo corregida por presión atmosférica y eficiencia del detector del monitor de neutrones de Oulu, Finlandia~\cite{oulu}, entre el 17 de septiembre de 1964 y el 24 de septiembre de 2026. Se detectaron $42$ días con tasa y presión iguales a $0$ (falla de registro), recodificados como faltantes (\texttt{NA}) sin imputación. % REV
+
+Para reducir el efecto de la rotación solar (período de unos $27$ días), los datos diarios se agruparon en $N = 839$ bloques de $27$ días consecutivos, promediando los registros válidos de cada uno. Hay $23$ bloques con días faltantes, todos con al menos $22$ días válidos; su promedio usa solo los días disponibles. % REV
+
+Con una partición $80/20$, los primeros $n = 671$ bloques (1964--2014; media $6143.0$ y desviación estándar $358.5$ cts/min) forman el entrenamiento, y los últimos $168$ (2014--2026) se reservan exclusivamente para la validación fuera de muestra.
+
+\section{Descripción de la serie}
+La serie (Figura~\ref{fig:serie}) muestra oscilaciones pronunciadas, compatibles con la influencia inversa del ciclo solar de unos $11$ años: los niveles más bajos de rayos cósmicos coinciden con los períodos de mayor actividad solar.
+
+\textbf{Atípicos.} \texttt{tsoutliers} (paquete \texttt{forecast}), aplicado al entrenamiento, identifica los bloques $362$--$363$ (mayo--julio de 1991, mínimo de $4895.5$ cts/min) y $530$ (octubre--noviembre de 2003); se conservan, y $362$--$363$ se modelan con una intervención. % REV
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \img{\linewidth}{4.2cm}{fig1_serie.png}
+  \setcounter{figure}{0}% vuelve a 1 para esta figura
+  \captionof{figure}{Serie de bloques de $27$ días ($N=839$), mediana móvil de $13$ bloques, corte entrenamiento/validación y atípicos detectados por \texttt{tsoutliers} en el entrenamiento (bloques 362, 363 y 530).} % REV
+  \label{fig:serie}
+\end{minipage}
+\setcounter{figure}{2}% la siguiente es la Figura 3
+\vspace{-6pt}
+
+\section{Dependencia y ciclo}
+
+La ACF del entrenamiento (Figura~\ref{fig:dep}, izquierda) decae lentamente ($\hat{\rho}(1) = 0.970$) y oscila con un período de unos $150$ bloques; la PACF está dominada por los rezagos $1$ y $2$.
+El periodograma del entrenamiento sin tendencia cuadrática (Figura~\ref{fig:dep}, derecha) tiene un pico principal en un período de $147.8$ bloques ($\approx 10.9$ años) y no muestra señales de estacionalidad anual ($P \approx 13.53$ bloques).
+
+
+
+
+
+\section{Estacionariedad y transformaciones}
+\textbf{Varianza.} La desviación estándar de las diferencias en ventanas de $27$ bloques tiene correlación negativa con el nivel ($\text{cor} = -0.73$): la volatilidad aumenta en épocas de alta actividad solar (nivel bajo) y disminuye en los mínimos solares, es decir, la serie tiene comportamiento heterocedástico y no es estacionaria en varianza. Como el parámetro de Box-Cox alcanza su cota superior ($\lambda = 2$) sin estabilizar la dispersión, no se transforma la serie.
+
+
+\textbf{Media} (Tabla~\ref{tab:estac}). Se aplican ADF~\cite{palma2016} ($H_0$: raíz unitaria) y KPSS ($H_0$: estacionariedad) a tres versiones de la serie. \emph{(i) Niveles $y_t$:} ADF no rechaza la raíz unitaria y KPSS rechaza la estacionariedad, en ambas versiones: la serie original no es estacionaria en media. Pero ADF solo considera constante y tendencia lineal: un ciclo lento, observado $4{.}5$ veces, puede ser confundido con una caminata aleatoria. Por eso se repiten las pruebas tras remover el ciclo. \emph{(ii) Residuos armónicos} (serie menos tendencia y ciclo de $P = 148$): con valores críticos simulados (Tabla~\ref{tab:estac}), ADF queda en el límite ($p \approx 0.053$; con rezagos por BIC, $p \approx 0.010$) y KPSS rechaza, por la fuerte autocorrelación entre bloques consecutivos. \emph{(iii) Primera diferencia $(1-B)y_t$:} ambas pruebas indican estacionariedad, sin deriva ($p = 0.885$ en la prueba $t$ de media cero). La no estacionariedad puede deberse a una raíz unitaria o al ciclo determinista; la elección se discute a continuación.
+
+
+\begin{table*}[t]
+  \centering
+  \footnotesize
+  \caption{Pruebas de raíz unitaria (ADF) y estacionariedad (KPSS) en entrenamiento ($n = 671$). Cada celda muestra el \textbf{estadístico} y, entre paréntesis, su \textbf{valor crítico al $5\%$}. ADF rechaza $H_0$ si el estadístico es menor que el crítico; KPSS, si es mayor.}
+  \label{tab:estac}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccl}
+    \toprule
+    \textbf{Serie evaluada} & \textbf{ADF (const.)} & \textbf{ADF (tend.)} & \textbf{KPSS ($\mu$)} & \textbf{KPSS ($\tau$)} & \textbf{Conclusión} \\
+    \midrule
+    (i) Niveles $y_t$ & $-2{.}643$ ($-2{.}86$) & $-2{.}809$ ($-3{.}41$) & $0{.}851$ ($0{.}463$) & $0{.}460$ ($0{.}146$) & No estacionaria \\
+    (ii) Residuos armónicos & $-3{.}464^*$ ($-3{.}49$)$^\dagger$ & --- & $0{.}995$ ($0{.}145$)$^\dagger$ & --- & Evidencia mixta \\ % REV
+    (iii) Primera diferencia $(1-B)y_t$ & $-14{.}272^*$ ($-1{.}95$) & --- & $0{.}052$ ($0{.}463$) & --- & Estacionaria \\
+    \bottomrule
+    \multicolumn{6}{l}{\scriptsize const./$\mu$: en torno a una media constante; tend./$\tau$: en torno a una tendencia lineal. $^*$Sin constante ni tendencia (\texttt{type = "none"}).}\\
+    \multicolumn{6}{l}{\scriptsize $^\dagger$Valor crítico simulado (2000 réplicas) para residuos de una regresión con constante, tendencia y armónicos.} % REV
+  \end{tabular}
+\end{table*}
+
+
+\textbf{Tendencia determinista vs.\ estocástica.} Se adopta un proceso con ciclo determinista y errores estacionarios por sobre una caminata aleatoria $I(1)$, con el ARIMA sin ciclo como competidor para la validación. Los argumentos son: (i) la variabilidad se mantiene acotada por décadas ($\text{DE} \in [232.0;\; 399.5]$ cts/min); (ii) diferenciar los residuos armónicos induce sobrediferenciación, llevando el coeficiente MA de un $\text{ARIMA}(1,1,1)$ a $\hat{\theta}_1 = -0.852$ ($\text{EE} = 0.061$; cerca de la frontera de no invertibilidad $-1$); y (iii) físicamente, la tasa vuelve a niveles parecidos en cada mínimo solar (máximos de la media móvil entre $6460$ y $6815$ cts/min). % REV
+
+\textbf{Estacionalidad.} Se descarta la diferenciación estacional $(1 - B^s)$ porque el ciclo no tiene un período fijo: en el entrenamiento (media móvil de $13$ bloques), la separación entre máximos sucesivos de la tasa (mínimos solares) varía entre $136$ y $164$ bloques ($10{.}1$ a $12{.}1$ años), por lo que ningún período fijo $s$ alinea los ciclos.
+
+
+
+% REV: se quita el \newpage (salto de columna) para que el texto fluya
+\section{Modelo preliminar}
+Se plantea una regresión armónica con tendencia lineal, intervención de cambio temporal (TC)~\cite{palma2016} en $T = 362$ (junio de 1991) y errores estacionarios $\eta_t$:
+\begin{equation}
+\begin{aligned}
+  y_t &= \beta_0 + \beta_1 t + A\cos\!\left(\tfrac{2\pi t}{P}\right) + B\sin\!\left(\tfrac{2\pi t}{P}\right)\\
+      &\quad + \omega\,\delta^{t-362}\,\mathbb{I}(t \ge 362) + \eta_t,\\
+  (1 - \phi_1 B)\,\eta_t &= (1 + \theta_1 B)\,Z_t, \qquad Z_t \sim \text{RB}(0, \sigma^2).
+\end{aligned}
+\end{equation}
+Por búsqueda en grilla ($\delta \in \{0.3; 0.5; 0.7; 0.9\}$) se selecciona por AIC $\delta = 0.7$ (vida media de $\ln(0.5)/\ln(0.7) = 1.94$ bloques $\approx 52$ días). La estimación por mínimos cuadrados no lineales (\texttt{nls}) entrega $\hat{P} = 148.32$ bloques ($10.96$ años). Su EE ($0.69$) supone errores independientes; con errores $\text{ARMA}(1,1)$, el perfil de verosimilitud da un IC 95\,\% de $[141.8;\; 154.5]$ bloques ($10.5$ a $11.4$ años). % REV
+
+\textbf{Competencia de dependencia.} Sobre los residuos de \texttt{nls} se compararon estructuras de memoria corta $\text{ARMA}(p,q)$ y de memoria larga $\text{ARFIMA}(p,d,q)$ (Tabla~\ref{tab:modelos}). En $\text{ARFIMA}(1,d,0)$, $\hat{d}$ queda en el borde inferior de su rango ($0$), así que el modelo se reduce a un AR(1): no hay evidencia de memoria larga. El $\text{ARMA}(2,1)$ tiene el menor AIC y el $\text{ARMA}(1,1)$ el menor BIC ($7848.14$); se elige este último por parsimonia, pues sus residuos ya son ruido blanco (Sección~\ref{sec:diag}), y el $\text{ARMA}(2,1)$ pasa a la validación como competidor. % REV
+
+
+\begin{table*}[b]
+  \centering
+  \footnotesize
+  \caption{Comparación de modelos sobre los residuos de \texttt{nls} ($n = 671$) y referencia sin ciclo.}
+  \label{tab:modelos}
+  \begin{tabular}{lcccccc|c}
+    \toprule
+    \textbf{Criterio} & \textbf{AR(1)} & \textbf{AR(2)} & \textbf{ARMA(1,1)} & \textbf{ARMA(2,1)} & \textbf{ARFIMA(1,$d$,0)} & \textbf{ARFIMA(1,$d$,1)} & \textbf{ARIMA(0,1,2) ref.$^\dagger$} \\
+    \midrule
+    \textbf{AIC} & $7846.31$ & $7836.32$ & $7834.62$ & $\mathbf{7830.31}$ & $7847.96$ & $7836.22$ & $7879.94$ \\
+    \textbf{BIC} & $7855.33$ & $7849.84$ & $\mathbf{7848.14}$ & $7848.35$ & $7861.49$ & $7854.25$ & $7893.46$ \\
+    \bottomrule
+    % CAMBIO: nota al pie sobre la comparabilidad del ARIMA de referencia.
+    \multicolumn{8}{l}{\scriptsize $^\dagger$Modela la serie diferenciada: su AIC y BIC no son comparables con los demás; se compara en la validación (Hito 3).}
+  \end{tabular}
+\end{table*}
+
+
+\textbf{Estimación conjunta.} Al reestimar por máxima verosimilitud la regresión evaluada en $\hat{P} = 148.32$ con errores $\text{ARMA}(1,1)$ se obtiene $\hat{\phi}_1 = 0.955$ ($\text{EE} = 0.012$; un choque pierde la mitad de su efecto en unos $15$ bloques, $13$ meses) y $\hat{\theta}_1 = -0.149$ ($\text{EE} = 0.044$). La amplitud estimada del ciclo es $\sqrt{\hat{A}^2 + \hat{B}^2} = 356.0$ cts/min ($5.8$~\% de la media; $\hat{A} = 352.1$, $\text{EE} = 59.2$; $\hat{B} = -52.0$, $\text{EE} = 61.0$) y la caída inicial en junio de 1991 es $\hat{\omega} = -659.5$ cts/min ($11.9$~\% bajo el nivel esperado; $\text{EE} = 76.7$; $p < 0.001$). La tendencia lineal ($\hat{\beta}_1 = 0.428$ cts/min por bloque $\approx 57.8$ cts/min por década) deja de ser significativa ($p = 0.122$) al incorporar la autocorrelación serial; se mantiene por ahora porque quitarla apenas cambia el AIC ($7805.5$ frente a $7805.4$) y la amplitud ($346.5$), aunque BIC la descarta, y se decidirá en la validación. % REV Se deja ajustado un $\text{ARIMA}(0,1,2)$ sin ciclo como referencia para el Hito 3.
+
+\section{Diagnóstico inicial y próximos pasos}\label{sec:diag}
+Los residuos $r_t$ del modelo conjunto con errores $\text{ARMA}(1,1)$ (Figura~\ref{fig:diag}) indican que la estructura lineal fue capturada: Ljung-Box no rechaza ruido blanco con $20$ rezagos ($p = 0.499$; $18$ gl) ni en ningún rezago entre $3$ y $36$ ($p \ge 0.10$) y la intervención en $T = 362$ redujo el residuo de ese bloque a $+12.2$ cts/min. Se identifican tres limitaciones:
+
+(i) \textbf{No normalidad}: asimetría negativa ($-1.21$) y curtosis elevada ($8.29$; Jarque-Bera y Shapiro-Wilk $p < 10^{-16}$), impulsada por eventos solares extremos como el bloque $530$ (octubre--noviembre de 2003, residuo $-519$ cts/min).
+
+(ii) \textbf{Heterocedasticidad}: la DE de $r_t$ es $97.9$ cts/min cerca del máximo solar y $56.3$ cerca del mínimo; Breusch-Pagan contra $\cos$ y $\sin$ ($p < 0.001$) y Ljung-Box sobre $r_t^2$ ($p = 0.0088$, efectos ARCH) lo confirman. % REV
+
+(iii) \textbf{Estabilidad}: reestimado por mitades (1964--1989 y 1989--2014), la amplitud ($361.6$ y $386.6$ cts/min; $\text{EE} \approx 60$) y $\hat{\phi}_1$ ($0.917$ y $0.932$) no cambian significativamente; $\hat{\theta}_1$ sí ($-0.01$ y $-0.25$), en parte por los eventos de 1991 y 2003. Además, un período fijo $\hat{P}$ acumula desfases en horizontes largos. % REV
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \img{\linewidth}{3.8cm}{figura3_fila.pdf} % REV: figura rehecha
+  \captionof{figure}{Residuos $r_t$ del modelo conjunto con errores $\text{ARMA}(1,1)$. (a) ACF de $r_t$; (b) ACF de $r_t^2$; (c) QQ normal de $r_t$ estandarizados. Líneas discontinuas: $\pm 1.96/\sqrt{n}$.}
+  \label{fig:diag}
+\end{minipage}
+\vspace{-6pt}
+
+\textbf{Próximos pasos (Hito 3).} Incorporar una segunda intervención para las tormentas de octubre de 2003 ($T = 530$); modelar la varianza según la fase del ciclo (o con GARCH) e intervalos robustos frente a colas pesadas; y comparar en los $168$ bloques de validación, con RMSE, MAE, MAPE y cobertura de intervalos, el modelo elegido, el $\text{ARMA}(2,1)$ y el $\text{ARIMA}(0,1,2)$ de referencia. % REV
+
+{\footnotesize
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{palma2016} Palma, W. (2016). \textit{Time Series Analysis}. John Wiley \& Sons.
+\bibitem{oulu} Sodankylä Geophysical Observatory (2026). \textit{Oulu Cosmic Ray Station Database}. University of Oulu. Disponible en: \url{https://cosmicrays.oulu.fi/}.
+\end{thebibliography}}
+
+\end{document}

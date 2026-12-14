@@ -1,0 +1,4 @@
+"serie";"DE_entrenamiento";"DE_validacion";"pct_varianza_quitada_entrenamiento";"pct_varianza_quitada_validacion";"ACF_rezago1";"ACF_rezago13";"primer_cruce_0";"ACF_minimo";"rezago_minimo"
+"original";358,51;382,815;0;0;0,97;0,742;42;-0,392;77
+"menos el armónico (A)";252,449;197,064;50,416;73,501;0,94;0,638;124;-0,246;295
+"menos las manchas (C)";173,907;169,745;76,469;80,338;0,88;0,418;43;-0,215;151

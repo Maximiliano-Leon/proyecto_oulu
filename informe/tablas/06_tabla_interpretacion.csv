@@ -1,0 +1,24 @@
+"indicador";"valor"
+"A: amplitud del ciclo (cts/min)";344,322
+"A: % de la varianza que explica el ciclo";50,416
+"A: vida media de un choque (bloques)";17,642
+"A: caída por la intervención de jun-1991 (%)";11,833
+"A: caída por la intervención de oct-2003 (%)";8,861
+"C: efecto de +10 manchas en el promedio anual (cts/min)";-46,084
+"C: % de la varianza que explican las manchas";76,469
+"C: diferencia entre el mínimo y el máximo solar del entrenamiento (cts/min)";-1065,488
+"C: vida media de un choque (bloques)";7,512
+"A': persistencia de la volatilidad (alpha1 + beta1)";1,013
+"A': grados de libertad de la t (colas pesadas si es pequeño)";4,369
+"A': nivel medio de la tasa (cts/min)";6161,192
+"A': período del ciclo (años)";10,964
+"A': amplitud del ciclo (cts/min)";344,322
+"A': amplitud del ciclo (% del nivel medio)";5,589
+"A': phi del ARMA (persistencia de un choque)";0,974
+"A': vida media de un choque (bloques)";26,213
+"A': vida media de un choque (meses)";23,251
+"A': sigma_t media con actividad solar alta (cts/min)";95,365
+"A': sigma_t media con actividad solar baja (cts/min)";61,811
+"A': razón de volatilidad alta / baja";1,543
+"A': prob. de un choque de más de 3 DE (modelo, %)";1,268
+"A': prob. de un choque de más de 3 DE (si fuera normal, %)";0,27

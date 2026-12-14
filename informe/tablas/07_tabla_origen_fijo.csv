@@ -1,0 +1,6 @@
+"modelo";"n";"RMSE";"MAE";"MAPE";"sesgo";"cobertura";"ancho_medio"
+"A: armónico + ARMA";168;244,21;204,58;3,19;145,21;96,43;923,42
+"A': A + GARCH-t";168;228,21;187,12;2,92;121,65;100;2741,74
+"B: ARIMA sin ciclo";168;419,32;369,26;5,78;173,64;100;2380,41
+"C: manchas (mismo período)";168;178,05;152,67;2,42;55,38;96,43;634,02
+"Ingenuo: igual al último bloque";168;416,39;367,19;5,75;166,46;100;2965,03

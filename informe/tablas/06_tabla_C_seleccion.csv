@@ -1,0 +1,10 @@
+"paso";"cor_con_tasa";"AIC";"BIC"
+"promedio de 1 bloques";-0,796;7743,913;7775,475
+"promedio de 3 bloques";-0,826;7750,909;7782,47
+"promedio de 6 bloques";-0,85;7719,362;7750,923
+"promedio de 13 bloques";-0,875;7712,146;7743,708
+"promedio de 27 bloques";-0,864;7725,804;7757,365
+"m = 13, sin intervenciones";NA;7833,333;7855,877
+"m = 13, con tendencia";NA;7713,267;7749,337
+"m = 13, ARMA(1,0)";NA;7716,299;7743,351
+"m = 13, ARMA(2,1)";NA;7708,756;7744,826
